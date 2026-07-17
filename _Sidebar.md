@@ -2,7 +2,22 @@
 
 **[[דף הבית|Home]]**
 
-**יסודות**
+📖 **מדריך למשתמש**
+- [[התחלת העבודה|User-Getting-Started]]
+- [[הספרייה|User-Library]]
+- [[קריאת ספר|User-Reading]]
+- [[קריאת PDF|User-PDF]]
+- [[חיפוש|User-Search]]
+- [[איתור מקורות|User-Find-Ref]]
+- [[טאבים ושולחנות|User-Tabs-Workspaces]]
+- [[סימניות והערות|User-Personal]]
+- [[ספרים אישיים|User-Personal-Books]]
+- [[הגדרות|User-Settings]]
+- [[גיבוי ושחזור|User-Backup]]
+- [[תוספים|User-Plugins]]
+- [[כלים|User-Tools]]
+
+🛠️ **למפתחים — יסודות**
 - [[ארכיטקטורה|Architecture]]
 - [[רצף האתחול|App-Startup]]
 - [[ניווט ומסך ראשי|Navigation]]
