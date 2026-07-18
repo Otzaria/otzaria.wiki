@@ -70,7 +70,7 @@
 |---|---|
 | [Otzaria/otzaria](https://github.com/Otzaria/otzaria) | האפליקציה |
 | [Otzaria/SeforimLibrary](https://github.com/Otzaria/SeforimLibrary) | בניית מסד הספרים והפצת עדכונים |
-| `otzaria_search_engine` | מנוע החיפוש (Rust/tantivy) |
+| [Otzaria/otzaria_search_engine](https://github.com/Otzaria/otzaria_search_engine) | מנוע החיפוש (Rust/tantivy) |
 
 ---
 
