@@ -21,6 +21,7 @@
 - [[גיבוי ושחזור|User-Backup]]
 - [[תוספים|User-Plugins]] — התקנה, הרשאות, ניהול
 - [[כלים|User-Tools]] — מילונים, גימטריה, לוח שנה, שמור וזכור ועוד
+- [[קישורי עומק|User-Deep-Links]] — קישורי `otzaria://` לספר, למקטע, לחיפוש ולכלים
 
 ## 🛠️ תיעוד למפתחים
 
@@ -28,6 +29,7 @@
 - [[ארכיטקטורה|Architecture]] — עקרונות, מבנה תיקיות, BLoC/Repository, מקורות אמת, RTL, ‏deep links
 - [[רצף האתחול|App-Startup]] — מ־main() ועד חשיפת החלון: splash, אתחול מדורג, providers
 - [[הניווט והמסך הראשי|Navigation]] — סרגל הניווט, MainWindowScreen, שורת הכותרת
+- [[קישורי עומק|Deep-Links]] — סכמת `otzaria://`: כתובות, ‏ExternalUriRouter, ‏single-instance
 - [[מדריך פיתוח|Development-Guide]] — סביבה, כללי קוד, בדיקות, בנייה
 
 ### נתונים וספרייה

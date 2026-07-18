@@ -16,11 +16,13 @@
 - [[גיבוי ושחזור|User-Backup]]
 - [[תוספים|User-Plugins]]
 - [[כלים|User-Tools]]
+- [[קישורי עומק|User-Deep-Links]]
 
 🛠️ **למפתחים — יסודות**
 - [[ארכיטקטורה|Architecture]]
 - [[רצף האתחול|App-Startup]]
 - [[ניווט ומסך ראשי|Navigation]]
+- [[קישורי עומק|Deep-Links]]
 - [[מדריך פיתוח|Development-Guide]]
 
 **נתונים וספרייה**
