@@ -24,6 +24,7 @@
 - [[ניווט ומסך ראשי|Navigation]]
 - [[קישורי עומק|Deep-Links]]
 - [[מדריך פיתוח|Development-Guide]]
+- [[הריפואים של אוצריא|Related-Repos]]
 
 **נתונים וספרייה**
 - [[שכבת הנתונים|Data-Layer]]

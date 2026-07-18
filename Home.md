@@ -66,11 +66,15 @@
 
 ## ריפואים קשורים
 
+פירוט מלא על כל ריפו והקשרים ביניהם: [[הריפואים של אוצריא|Related-Repos]].
+
 | ריפו | תפקיד |
 |---|---|
 | [Otzaria/otzaria](https://github.com/Otzaria/otzaria) | האפליקציה |
-| [Otzaria/SeforimLibrary](https://github.com/Otzaria/SeforimLibrary) | בניית מסד הספרים והפצת עדכונים |
+| [Otzaria/SeforimLibrary](https://github.com/Otzaria/SeforimLibrary) | בניית מסד הספרים והפצת עדכוני דלתא |
+| [Otzaria/otzaria_library_updater](https://github.com/Otzaria/otzaria_library_updater) | חבילת Dart לצריכת עדכוני הספרייה (דלתא/מלא) |
 | [Otzaria/otzaria_search_engine](https://github.com/Otzaria/otzaria_search_engine) | מנוע החיפוש (Rust/tantivy) |
+| [Otzaria/otzaria-plugin-validator](https://github.com/Otzaria/otzaria-plugin-validator) | GitHub Action לאימות ופרסום תוספים לחנות |
 
 ---
 
