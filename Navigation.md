@@ -31,6 +31,16 @@
 - `view/favorites_screen.dart` — מסך סימניות + היסטוריה.
 - `view/startup_work_gate.dart` — שער עבודות ה־startup (ראו [[רצף האתחול|App-Startup]]).
 
+## הסיור המודרך — `lib/tour/`
+
+סיור היכרות למשתמש חדש: ‏overlay עם spotlight על אלמנטים במסך, כרטיס הסבר לכל שלב, ופעולות מקדימות (ניווט, פתיחת דיאלוג/תפריט) שמריץ `MainWindowScreen` לפני הצגת שלב.
+
+- `models/tour_step.dart` + ‏`tour_steps.dart` — הגדרת `TourStep` (אזור spotlight, פעולה, טקסטים) ורשימת השלבים.
+- `bloc/tour_cubit.dart` — התחלה, מעבר, דילוג, סיום ו־autoplay.
+- `tour_target_keys.dart` — ‏`GlobalKey`ים לאלמנטים המסומנים; `view/tour_overlay_screen.dart` — ציור ה־overlay וחישוב ה־rects.
+
+מדריך מלא להוספת שלבים: [docs/guided_tour_developer_guide.md](https://github.com/Otzaria/otzaria/blob/dev/docs/guided_tour_developer_guide.md). בדיקות: `test/tour/tour_cubit_test.dart`. הסיור נדחה מפני בדיקת העדכון הראשונית (ראו [[עדכון האפליקציה|App-Update]]), וניתן להפעלה מחדש מהגדרות ← מערכת.
+
 ## דפים קשורים
 
 - [[רצף האתחול|App-Startup]]

@@ -14,6 +14,7 @@
 - [[ספרים אישיים|User-Personal-Books]]
 - [[הגדרות|User-Settings]]
 - [[גיבוי ושחזור|User-Backup]]
+- [[עדכונים|User-Updates]]
 - [[תוספים|User-Plugins]]
 - [[כלים|User-Tools]]
 - [[קישורי עומק|User-Deep-Links]]
@@ -50,6 +51,7 @@
 - [[הגדרות|Settings]]
 - [[גיבוי ושחזור|Backup]]
 - [[תוספים|Plugins]]
+- [[פיתוח תוספים|Plugin-Development]]
 - [[כלים|Tools]]
 - [[עדכון האפליקציה|App-Update]]
 

@@ -6,7 +6,7 @@
 
 ## השכבות
 
-- **מנוע** — חבילת pub חיצונית `otzaria_search_engine` (‏Rust/tantivy, בריפו נפרד). המורפולוגיה העברית/ארמית — קידומות, סיומות, כתיב מלא/חסר, שגיאות כתיב, ראשי תיבות, תרגום ארמי — ממומשת **בתוך ה־Rust**.
+- **מנוע** — חבילת pub חיצונית `otzaria_search_engine` (‏Rust/tantivy, בריפו נפרד). המורפולוגיה העברית/ארמית — קידומות, סיומות, כתיב מלא/חסר, שגיאות כתיב, ראשי תיבות, תרגום ארמי — ממומשת **בתוך ה־Rust**. רשימת הקידומות/הסיומות המלאה והסמנטיקה של שילובן (קידומות בלבד / סיומות בלבד / שתיהן) מתועדת ב־[docs/hebrew_morphology_search.md](https://github.com/Otzaria/otzaria/blob/dev/docs/hebrew_morphology_search.md).
 - **`SearchRepository`** — ה־API הראשי: ‏`searchTexts`, ‏`searchTextsStream`, ‏`searchTextsStreamWithCounts` ועוד, עם עשרות פרמטרים (facets‏, fuzzy‏, distance‏, scope‏, מילים חלופיות, שאילתה שלילית, ניקוד/טעמים, קיבוץ).
 - **`SearchEngineGateway`** — בקשה אחידה (`SearchEngineRequest`) וניתוב לפי מצב. נקודה חשובה: חיפוש "מדויק" עם מרווח/אפשרויות מנותב בפועל למסלול המתקדם של המנוע.
 - **`SearchQueryBuilder`** — עיבוד קלט: ‏`splitQueryWords`/`sanitizeQuery` **מואצלים למנוע ה־Rust** — מקור אמת יחיד לטוקניזציה, כדי שהאינדוקס והשאילתה יהיו זהים תו־בתו.

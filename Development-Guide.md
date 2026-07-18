@@ -62,6 +62,16 @@ dart run tool/install_git_hooks.dart   # התקנת pre-commit hook (פורמט 
 | `otzaria_search_engine` (pub) | מנוע tantivy ב־Rust |
 | ‏Otzaria Plugin Validator | ‏GitHub Action לבדיקת תוספים |
 
+## דיווח שגיאות ולוגים
+
+מערך הדיווח מפוזר בין כמה רכיבים — מפה מרוכזת:
+
+- **Sentry** — מאותחל ברצף האתחול (ראו [[רצף האתחול|App-Startup]]); `lib/core/sentry_event_filter.dart` מסנן אירועים לפני שליחה.
+- **יומן שגיאות מקומי** — `lib/core/error_log_file.dart`; נבדק ב־`test/main_error_logging_test.dart`.
+- **דיווח ישיר מהמשתמש** — `lib/services/direct_error_report_service.dart`: שליחת דיווח טעות (למשל שגיאת טקסט בספר) עם תור לא־מקוון — דיווחים שנכשלו נשמרים ונשלחים כשחוזר חיבור. ניהול בהגדרות ← מערכת ← "דיווחי טעויות".
+- **דיווח טלפוני** — `lib/services/phone_report_service.dart` + ‏`data_collection_service.dart` שאוסף את פרטי הסביבה (גרסת תוכנה/ספרייה) לדיווח.
+- דיאלוג הדיווח בקורא הטקסט: `lib/text_book/view/error_report_dialog.dart` (נבדק ב־`test/text_book/view/error_report_dialog_test.dart`).
+
 ## רישיון ותרומה
 
 הקוד תחת **Personal Use License 1.0** (שימוש אישי בלבד). תנאי התרומה המלאים — ב־README. בקצרה: פתיחת PR מהווה הסכמה להעברת זכויות/רישוי־מחדש לפרויקט.

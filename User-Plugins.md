@@ -48,5 +48,6 @@
 
 - [[הגדרות|User-Settings]]
 - [[כלים|User-Tools]]
+- רוצים לכתוב תוסף משלכם? [[פיתוח תוספים|Plugin-Development]]
 
 </div>
