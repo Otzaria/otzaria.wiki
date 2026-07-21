@@ -78,8 +78,12 @@
 | [Otzaria/otzaria_search_engine](https://github.com/Otzaria/otzaria_search_engine) | מנוע החיפוש (Rust/tantivy) |
 | [Otzaria/otzaria-plugin-validator](https://github.com/Otzaria/otzaria-plugin-validator) | GitHub Action לאימות ופרסום תוספים לחנות |
 
+## חסר דף? רוצים להוסיף נושא?
+
+הוויקי הוא מסמך חי. אם חסר כאן נושא, או שיש דף שכדאי להרחיב — **[פתחו issue חדש בגיטהאב](https://github.com/Otzaria/otzaria/issues/new)** ותארו איזה דף או תוכן חסר. נשמח להוסיף.
+
 ---
 
-*הוויקי נכתב על סמך קוד המקור נכון לגרסה 0.9.95. אם מצאתם אי־דיוק — עדכנו את הדף או פתחו issue.*
+*הוויקי נכתב על סמך קוד המקור נכון לגרסה 0.9.95. אם מצאתם אי־דיוק — עדכנו את הדף או [פתחו issue](https://github.com/Otzaria/otzaria/issues/new).*
 
 </div>
