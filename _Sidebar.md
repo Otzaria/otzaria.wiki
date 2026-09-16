@@ -18,6 +18,7 @@
 - [[תוספים|User-Plugins]]
 - [[כלים|User-Tools]]
 - [[קישורי עומק|User-Deep-Links]]
+- [[פתרון תקלות|User-Troubleshooting]]
 
 🛠️ **למפתחים — יסודות**
 - [[ארכיטקטורה|Architecture]]

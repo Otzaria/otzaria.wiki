@@ -59,5 +59,6 @@
 - [[סימניות, היסטוריה והערות|User-Personal]]
 - [[הוספת ספרים אישיים|User-Personal-Books]]
 - [[הגדרות|User-Settings]] · [[גיבוי|User-Backup]] · [[תוספים|User-Plugins]] · [[כלים|User-Tools]]
+- [[פתרון תקלות|User-Troubleshooting]] — אם התוכנה לא נפתחת
 
 </div>
