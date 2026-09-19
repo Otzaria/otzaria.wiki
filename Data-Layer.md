@@ -14,6 +14,8 @@
 | מטמון תפעולי | `cache.db` | כתיבה | ‏outline של PDF חיצוני, טקסט DOCX מומר |
 | ספרי משתמש | `user_books.db` | כתיבה | ספרים אישיים, דורות (`book_generation`), קישורי משתמש (`user_link`) |
 
+בנוסף, המשתמש יכול לצרף **מסדים נוספים** בסכמת הספרייה (`.db` משלו). הם נפתחים לקריאה בלבד בתצורה מוקשחת, ואף טבלה בהם אינה חובה — ראו [[מסדים מצורפים|Attached-Libraries]].
+
 ההפרדה מאפשרת ל־`seforim.db` להיפתח read-only (יציבות ושיתוף), ועדכון הספרייה הרשמית לעולם לא מוחק ספרים אישיים.
 
 ### סכמת seforim.db (v3)
@@ -33,7 +35,7 @@
 - **`FileSystemLibraryProvider`** (עדיפות 10) — קורא קבצים מהדיסק (תיקיית `אישי`, ‏PDF תלמוד בבלי מובנה).
 
 ### `BookCompositeKey` — זהות ספר
-מפתח אחיד: `title|categoryId|fileType|u/o` — הסיומת מבדילה ספר משתמש (`u`) מרשמי (`o`), כי `categoryId` יכול להתקיים בשני ה־DBs. **כל מסלול טעינה חייב להעביר `preferUserBooks: book.isUserBook`** — אחרת ספר אישי עלול להיפתח כרשמי.
+מפתח אחיד: `title|categoryId|fileType|<מקור>` — הסיומת מבדילה ספר משתמש (`u`) מרשמי (`o`) ומספר במסד מצורף (`d:<slug>`), כי `categoryId` יכול להתקיים בכמה DBs. המקור עצמו מיוצג ב־`BookSource` ([[מסדים מצורפים|Attached-Libraries]]). **כל מסלול טעינה חייב להעביר `preferUserBooks: book.isUserBook`** — אחרת ספר אישי עלול להיפתח כרשמי.
 
 ### `DatabaseLibraryProvider` — נקודות עיקריות
 - `buildLibraryCatalog` — טוען ספרים+קטגוריות בטרנזקציה אחת, בונה עץ `Category`, מוסיף PDF תלמוד בבלי מובנה, ומצרף ספרי משתמש תחת "ספרים אישיים" (או ממוזגים לעץ לפי הגדרה).
@@ -84,6 +86,7 @@
 - [[עיון הספרייה|Library-Browser]]
 - [[עדכון הספרייה|Library-Update]]
 - [[ספרים אישיים|Personal-Books]]
+- [[מסדים מצורפים|Attached-Libraries]]
 - [[אינדוקס|Indexing]]
 
 </div>

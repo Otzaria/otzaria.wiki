@@ -12,6 +12,7 @@
 - [[טאבים ושולחנות|User-Tabs-Workspaces]]
 - [[סימניות והערות|User-Personal]]
 - [[ספרים אישיים|User-Personal-Books]]
+- [[מסדי ספרים אישיים|User-Personal-Databases]]
 - [[הגדרות|User-Settings]]
 - [[גיבוי ושחזור|User-Backup]]
 - [[עדכונים|User-Updates]]
@@ -33,6 +34,7 @@
 - [[עיון הספרייה|Library-Browser]]
 - [[עדכון הספרייה|Library-Update]]
 - [[ספרים אישיים|Personal-Books]]
+- [[מסדים מצורפים|Attached-Libraries]]
 
 **קריאה**
 - [[קורא הטקסט|Text-Book-Reader]]

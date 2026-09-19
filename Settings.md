@@ -61,6 +61,7 @@
 
 - [[גיבוי ושחזור|Backup]]
 - [[ספרים אישיים|Personal-Books]]
+- [[מסדים מצורפים|Attached-Libraries]]
 - [[קיצורי מקלדת|Keyboard-Shortcuts]]
 - [[מערכת העיצוב|Theme-and-Design]]
 

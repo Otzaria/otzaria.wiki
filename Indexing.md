@@ -17,7 +17,7 @@
 
 `buildIndexedBookFilePath(book)`:
 - **PDF** ← נתיב הקובץ המוחלט (נשבר בהעברת ספרייה — ראו תחזוקה למטה).
-- **כל השאר** ← `catalogueOrderKey` — מפתח id יציב: ‏`id:<id>` (רשמי) / `uid:<id>` (אישי) / `ext:<id>` (חיצוני). חשוב כי id מספרי חופף בין `seforim.db` ל־`user_books.db`.
+- **כל השאר** ← `catalogueOrderKey` — מפתח id יציב: ‏`id:<id>` (רשמי) / `uid:<id>` (אישי) / `ext:<id>` (חיצוני) / `db:<slug>:<id>` ([[מסד מצורף|Attached-Libraries]]). חשוב כי id מספרי חופף בין ה־DBs.
 
 מזהה מסמך: `buildCatalogueDocumentId` = ‏`(catalogueOrder+1) << 32 + (ordinal+1)`.
 
@@ -29,7 +29,7 @@
 ## תחזוקת האינדקס
 
 - `_discardPartialBookWrites` — ניקוי כתיבות חלקיות אחרי כשל.
-- `dropOrphanedIndexEntries` — הסרת ספרים יתומים (שמרני: רק `uid:` ונתיבי PDF שהקובץ שלהם נעלם).
+- `dropOrphanedIndexEntries` — הסרת ספרים יתומים (שמרני: רק `uid:` ונתיבי PDF שהקובץ שלהם נעלם). מפתח `db:` נמחק רק כשהמסד הוסר מהרשימה או כשהספר נעלם ממסד נטען ונגיש — מסד לא זמין לעולם אינו גורם למחיקה.
 - `reindexChangedBooks` / `reconcileIndexWithLibrary` — השוואת טביעות אצבע (fingerprints) ואינדוקס מחדש רק של מה שהשתנה (טקסט בלבד — ל־PDF אין fingerprint).
 - `dropRelocatedFileBookEntries` — ניקוי אחרי העברת מיקום הספרייה.
 
