@@ -10,10 +10,11 @@
 שדה הטקסט היחיד המותר בפרויקט. מתקן שורת באגים של Flutter Desktop ב־RTL: מקשי חיצים הפוכים, ‏collapse של בחירה, נראות סמן, תפריט הקשר, ‏autofocus באנדרואיד. מנהל את **הבהוב הסמן בעצמו** (חצי־מחזור 500ms, ‏timeout ‏8 שניות) — לכן `main.dart` קובע `EditableText.debugDeterministicCursor = true`.
 
 ### `RtlIcon` — ‏`widgets/misc/rtl_icon.dart`
-אייקון מודע־RTL: אייקונים כיווניים (חיצים, שברונים, פאנלים) מתהפכים אוטומטית כשהכיוון RTL. שלושה מנגנונים:
+אייקון Fluent מודע־RTL: אייקונים כיווניים (חיצים, שברונים, פאנלים) מתהפכים אוטומטית כשהכיוון RTL. שני מנגנונים:
 - `_fluentMirrorMap` — החלפה לוריאנט הנגדי של FluentUI (‏`chevron_right` ← ‏`chevron_left`).
-- `_materialMirrorMap` — אותו דבר לאייקוני Material בודדים מותרים.
 - `_flippableIcons` — היפוך גאומטרי לאייקונים ללא וריאנט נגדי (`book_24_filled` וכו').
+
+אייקוני `OtzariaIcons` מצוירים RTL מלכתחילה — תמיד `Icon` רגיל, ואסור לרשום אותם כאן.
 
 אייקון שאינו רשום — משתמשים ב־`Icon` רגיל. אסור `Transform.flip` ידני — רושמים במפות במקום.
 

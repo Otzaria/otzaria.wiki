@@ -38,7 +38,7 @@
 
 1. אין צבעים קשיחים — רק `colorScheme`.
 2. אין `hoverColor`/`splashColor`/`overlayColor`/`withValues(alpha:)` מחוץ ל־`lib/theme/` (חריגים: ‏`hoverColor: Colors.transparent` על ListTile עם כפתורים; צללים; שכבות טעינה).
-3. אייקונים — רק `fluentui_system_icons`; אייקונים כיווניים דרך `RtlIcon`.
+3. אייקונים — קודם `otzaria_icons` (תמיד ב־`Icon` רגיל), ורק למה שאין בו — `fluentui_system_icons`, כיווניים דרך `RtlIcon`. אסור Material/Cupertino. הפירוט והחריגים: `docs/agent_ui_reference.md`.
 
 ## דפים קשורים
 

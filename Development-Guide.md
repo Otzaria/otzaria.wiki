@@ -28,7 +28,7 @@ dart run tool/install_git_hooks.dart   # התקנת pre-commit hook (פורמט 
 
 - **BLoC + Repository** — כל פיצ'ר במבנה `bloc/` + ‏`models/` + ‏`repository/` + ‏`view/`.
 - **RTL** — ‏`RtlTextField` בלבד (לא `TextField`); אסור `textDirection: TextDirection.rtl` על `Text` (ה־locale קובע גלובלית); ‏`TextDirection.ltr` רק לתוכן LTR מובהק (נתיבים, כתובות דוא"ל, גרסאות, URL).
-- **אייקונים** — רק `fluentui_system_icons`; אייקונים כיווניים דרך `RtlIcon` אם הם רשומים ב־`lib/widgets/misc/rtl_icon.dart`, אחרת `Icon` רגיל. אסור `Transform` ידני.
+- **אייקונים** — קודם `otzaria_icons` (ספריית האייקונים של אוצריא; תמיד `Icon` רגיל, הם מצוירים RTL מלכתחילה). מה שאין בה — `fluentui_system_icons`: כיווניים דרך `RtlIcon` אם הם רשומים ב־`lib/widgets/misc/rtl_icon.dart`, אחרת `Icon` רגיל. אסור Material/Cupertino ואסור `Transform` ידני. חריגים מתועדים ב־`docs/agent_ui_reference.md`.
 - **הודעות** — רק `UiSnack` עם טקסטים מקטלוגי `lib/core/messages/` (בלי מחרוזות קשיחות).
 - **דיאלוגים וכפתורים** — רק `AppDialog` (‏singleAction/twoActions/warning) ו־`ActionButton` (‏recommended/neutral/ghost/warning).
 - **צבעים** — רק `Theme.of(context).colorScheme`; אסור `hoverColor`/`splashColor`/`overlayColor`/`withValues(alpha:)` מחוץ ל־`lib/theme/`.
