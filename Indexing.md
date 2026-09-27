@@ -32,6 +32,7 @@
 - `dropOrphanedIndexEntries` — הסרת ספרים יתומים (שמרני: רק `uid:` ונתיבי PDF שהקובץ שלהם נעלם). מפתח `db:` נמחק רק כשהמסד הוסר מהרשימה או כשהספר נעלם ממסד נטען ונגיש — מסד לא זמין לעולם אינו גורם למחיקה.
 - `reindexChangedBooks` / `reconcileIndexWithLibrary` — השוואת טביעות אצבע (fingerprints) ואינדוקס מחדש רק של מה שהשתנה (טקסט בלבד — ל־PDF אין fingerprint).
 - `dropRelocatedFileBookEntries` — ניקוי אחרי העברת מיקום הספרייה.
+- **ספרים מוסתרים** — `booksForIndexing` מדלג על ספר מוסתר (ישירות או דרך קטגוריה). הסתרה או ביטולה שולחים `ApplyHiddenIndexDelta`: מוסתרים נמחקים מהאינדקס, ומי שחזר להיות גלוי מאונדקס; `ReconcileHiddenIndex` משלים עבודה שנקטעה לפי סמן שנשמר בהגדרות. ראו [[עיון הספרייה|Library-Browser]].
 
 ## `IndexingBloc`
 

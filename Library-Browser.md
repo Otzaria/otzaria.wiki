@@ -18,6 +18,14 @@
 - `UpdateLibraryPath` — החלפת מיקום (כולל חילוץ ZIP במידת הצורך).
 - `SearchBooks` — חיפוש ספרים עם מונה generation נגד תוצאות מיושנות; אפשרות לכלול אוצר החכמה / היברובוקס.
 
+## הסתרת ספרים וקטגוריות — `lib/library/hidden/`
+
+הסתרה של הממשק בלבד: `seforim.db` והעץ שב־`DataRepository` נשארים שלמים, כי גשר התוספים, עדכון הספרייה וקוד התחזוקה נשענים עליהם.
+- **`HiddenLibrarySelection`** — מפתחות ספרים (`PerBookSettings.bookKey`, יציב מול שינוי id בעדכון ספרייה) ונתיבי קטגוריות (`Category.path`). נשמר ב־`HiddenLibraryStore` תחת `keyHiddenBookKeys`/`keyHiddenCategoryPaths` (מוצהרים ב־`allKeys`, ולכן מגובים).
+- **`filterHiddenFromLibrary`** — ‏`LibraryBloc` מחזיק עותק מסונן של העץ; `HiddenBooksChanged` בונה אותו מחדש מהקטלוג הממוטמן ופותר מחדש לפי נתיב את הקטגוריה הנוכחית ואת זו שבתצוגה המקדימה — ההסתרה חלה מיד.
+- מסלולים שאינם עוברים דרך ה־bloc מסוננים בנפרד: איתור מקורות, רשימות המפרשים (ב־`TextBookBloc` ולא ב־repository, שגשר התוספים קורא לו) ומפרשי ה־PDF (`PdfCommentaryVisibility`). החיפוש אינו מסנן תוצאות — ספר מוסתר פשוט יוצא מה[[אינדקס|Indexing]].
+- ‏UI: `HiddenBooksPanel` בלשונית "ספריה" בהגדרות, עם `hidden_books_picker_dialog` ו־`hidden_books_list_dialog`; ייבוא (`hidden_books_import.dart`) מקבל גם מפתחות וגם שמות ספרים.
+
 ## מסך העיון — `view/library_browser.dart`
 
 - עץ משוטח (`buildFlatLibraryRows`) עם סדר קטגוריות עליון קבוע (תנ"ך, מדרש, משנה, תלמוד...).
