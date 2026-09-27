@@ -35,7 +35,7 @@
 
 ## `IndexingBloc`
 
-מצבים: ‏`Initial / InProgress / Complete / Error`, עם `_activeWorkId` למניעת התנגשות בין עבודות ו־transformer‏ `sequential()`. ההחלטה מתי לאנדקס בעליית האפליקציה — ב[[רצף האתחול|App-Startup]] (`decideStartupIndexing`).
+מצבים: ‏`Initial / InProgress / Complete / Error`, עם `_activeWorkId` למניעת התנגשות בין עבודות ו־transformer‏ `sequential()`. ההחלטה מתי לאנדקס בעליית האפליקציה — ב[[רצף האתחול|App-Startup]] (`decideStartupIndexing`); היא מתקבלת רק אחרי שלב עדכון התוכנה והספרייה, כך שמאנדקסים תוכן עדכני פעם אחת.
 
 ## דפים קשורים
 
