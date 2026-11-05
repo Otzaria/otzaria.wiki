@@ -1,155 +1,132 @@
 <div dir="rtl">
 
-# קישורי עומק (Deep Links) — סכמת `otzaria://`
+# קישורים ישירים: מפרט וניתוב
 
-אוצריא רשומה במערכת ההפעלה כמטפלת בסכמת ה־URI ‏`otzaria://`. כל הפעלה של קישור כזה — מדפדפן, מאפליקציה אחרת, מקיצור דרך או משורת פקודה — פותחת את אוצריא (או מאותתת למופע הרץ) ומבצעת פעולה: ניווט, פתיחת ספר, הפעלת חיפוש, התקנת תוסף.
+הפרוטוקול `otzaria://` מאפשר לתהליך חיצוני, למסמך או לתוסף לבקש פעולה באוצריא. להוראות שימוש ללא קוד ראה [[מדריך הקישורים למשתמש|User-Deep-Links]].
 
-דף זה מתעד את הכתובות הנתמכות ואת המנגנון הפנימי. המסמך הקנוני במאגר: [docs/deep_links.md](https://github.com/Otzaria/otzaria/blob/dev/docs/deep_links.md). למדריך בשפה פשוטה: [[קישורי עומק למשתמש|User-Deep-Links]].
+`ExternalUriRouter` מפריד פענוח URI מהפעלת UI: הוא מחזיר אובייקט פעולה, והחלון המתאים מבצע אותה. URI לא מוכר או לא תקין אינו בקשה לפתיחת מסך ברירת מחדל אקראי.
 
-## רישום הסכמה במערכת ההפעלה
+## ספרים ומיקומים
 
-**נייד ו־macOS — רישום סטטי** בקונפיגורציית הפלטפורמה:
-- **Android** — ‏`android/app/src/main/AndroidManifest.xml` ‏(`<intent-filter>` עם `<data android:scheme="otzaria"/>`).
-- **iOS / macOS** — ‏`Info.plist` ‏(`CFBundleURLSchemes`).
+המזהה `id` הוא מספר חיובי **בתוך מקור מסוים**. אין להניח שכל מזהי הספרים גלובליים.
 
-**דסקטופ (Windows/Linux) — רישום דינמי בזמן ריצה** דרך [`PluginProtocolRegistrationService.ensureRegistered`](https://github.com/Otzaria/otzaria/blob/dev/lib/plugins/services/plugin_protocol_registration_service.dart). השם היסטורי ומטעה — השירות רושם את כל סכמת `otzaria://`, לא רק תוספים:
-- **Windows** — כתיבה ל־`HKCU\Software\Classes\otzaria` עם `shell\open\command` שמכוון ל־exe הפעיל. ‏`windows/runner/main.cpp` אחראי רק על מה שקורה אחרי שה־OS הפעיל את אוצריא עם הארגומנט.
-- **Linux** — יצירת `~/.local/share/applications/otzaria.desktop` עם `MimeType=x-scheme-handler/otzaria;` ואז `update-desktop-database` + ‏`xdg-mime default`.
+| כתובת | משמעות |
+| --- | --- |
+| `otzaria://open/book/1234` | פתיחת ספר טקסט מהמקור הרשמי. |
+| `otzaria://open/book/1234?index=0` | בקשת השורה הראשונה במפורש. |
+| `otzaria://open/book/1234?index=25&mark` | מעבר למקטע באינדקס 25 והדגשתו. |
+| `otzaria://open/book/1234?index=25&m=מילים` | מעבר למקטע והדגשת הטקסט שנמסר. |
+| `otzaria://open/pdf/1234?index=12` | פתיחת עמוד 12 בקובץ PDF. |
+| `otzaria://open/book/1234?source=user` | ספר מהמאגרים האישיים של ההתקנה. |
+| `otzaria://open/book/1234?source=db%3Amy-library` | ספר מהמאגר המצורף בעל slug בשם `my-library`. |
 
-## כתובות נתמכות
+המזהים בדוגמאות הם להמחשה. יש לקודד ערכי query באמצעות `Uri` או בוני הקישורים; הטבלה מציגה עברית קריאה לצורך ההסבר.
 
-### `otzaria://open/...` — ניווט פנימי
+### source
 
-| כתובת | תוצאה |
-|--------|--------|
-| `otzaria://open/library` | מסך הספרייה |
-| `otzaria://open/tools` | מסך הכלים (הלשונית האחרונה שהיתה פעילה) |
-| `otzaria://open/calendar` / `gematria` / `notes` / `shamor_zachor` / `measurements` / `aramaic_dictionary` / `acronyms_dictionary` | פתיחת כלי מובנה |
-| `otzaria://open/search` | מסך החיפוש (ללא הפעלת חיפוש) |
-| `otzaria://open/search?q=<text>` | לשונית חיפוש חדשה + חיפוש מיידי בכל הספרים |
-| `otzaria://open/search?q=<text>&mode=<mode>` | כנ"ל עם מצב: `advanced` / `exact` / `fuzzy`; ערך לא מוכר → מתקדם |
-| `otzaria://open/settings` | הגדרות (הלשונית הנוכחית) |
-| `otzaria://open/settings/<tab>` | הגדרות בלשונית: `design` / `text` / `library` / `tools` / `shortcuts` / `system` / `about` |
-| `otzaria://open/history` | דיאלוג ההיסטוריה |
-| `otzaria://open/bookmarks` | דיאלוג הסימניות |
-| `otzaria://open/detection` | דיאלוג איתור מקורות ריק |
-| `otzaria://open/detection?q=<text>` | איתור מקורות עם טקסט מילוי־מראש + חיפוש מיידי |
-| `otzaria://open/inspection` | מסך העיון (הספר האחרון שנפתח) |
-| `otzaria://open/sdk` | דיאלוג ניהול התוספים |
-| `otzaria://open/daily_page` | הדף היומי (PDF תלמוד בבלי בדף הנכון ליום) |
-| `otzaria://open/tool/<tool-id>` | לשונית כלי לפי מזהה מלא (built-in או תוסף **מוצמד**) |
-| `otzaria://open/plugin/<plugin-id>` | פתיחת תוסף לפי מזהה — גם לא־מוצמד (מצב transient) |
-| `otzaria://open/tab/<index>` | מעבר לטאב פתוח לפי מיקומו (0-based); נבנה אוטומטית ב־Jump List של Windows |
-| `otzaria://open/book/<id>` | ספר טקסט בעיון לפי מזהה DB |
-| `otzaria://open/book/<id>?index=<n>` | פתיחה בסעיף `n` (לא שלילי) |
-| `otzaria://open/book/<id>?q=<text>` | פתיחה עם מחרוזת חיפוש להדגשה; ניתן לשלב עם `index` |
-| `otzaria://open/book/<id>?index=<n>&mark` | הדגשת **כל רקע המקטע** בצהוב |
-| `otzaria://open/book/<id>?index=<n>&m=<text>` | הדגשת **טקסט ספציפי** בתוך המקטע |
-| `otzaria://open/pdf/<id>` | ספר PDF לפי מזהה משותף עם ה־TextBook |
-| `otzaria://open/pdf/<id>?index=<n>` | פתיחת ה־PDF בעמוד `n` (חיובי, 1-based) |
+- פרמטר חסר, או `source=official`: הספרייה הרשמית.
+- `source=user`: המקור האישי.
+- `source=db:<slug>`: מאגר מצורף עם slug תקין.
+- מקור לא מוכר תחבירית גורם לדחיית הקישור. מקור מצורף תקין שאינו מותקן ייכשל בשלב איתור הספר.
 
-**כללי פרסינג:**
-- הסכמה, ה־host ושמות הפעולה — **case-insensitive**. הערכים (מזהי ספרים/כלים, `url=`) נשמרים כפי שהם.
-- טקסט עברי ב־`q=` / `m=` חייב URL-encoding ‏(UTF-8).
-- `index` שלילי/לא מספרי, `q=` ריק, `m=` ריק — מתעלמים. `detection` ללא `q=` נפתח ריק.
-- **עדיפות הדגשה ב־`book`:** ‏`m` > ‏`mark` > ‏`q` — אם יש סימון מקומי (`m`/`mark`), ‏`q` מתעלם לחלוטין (לא תיפתח לשונית חיפוש במקביל).
-- כתובת לא מוכרת (`otzaria://open/banana`) → ‏`null`, התעלמות שקטה בכוונה. ספר עם ID לא קיים → `UiSnack.showError`.
+קישור אישי או קישור למאגר מצורף אינו מעביר קובץ, אינו מתקין מאגר ואינו מבטיח שזהות הספר תהיה קיימת במחשב אחר.
 
-### `otzaria://plugin/install?url=...` — התקנת תוסף
+### index והמשך קריאה
 
-| פרמטר | תיאור |
-|--------|--------|
-| `url` (חובה) | כתובת ההורדה של חבילת `.otzplugin`; רק `http`/`https` |
-| `overwrite` (אופציונלי) | `true`/`1`/`yes`/`on` — דריסת תוסף קיים בלי לשאול; ברירת מחדל `false` |
+בטקסט, `index` מבוסס על 0; ב־PDF הוא מספר עמוד מבוסס על 1. ערך שלילי, לא מספרי, או 0 ב־PDF אינו מיקום תקין ומפוענח כמיקום חסר.
 
-### `otzaria://plugin/install-local?path=<abs>` — התקנה מקובץ מקומי
+קישור לספר בלבד מאפשר לשמר מקום של כרטיסייה פתוחה או לשחזר היסטוריה. `OpenBookAction.hasExplicitPosition` מבדיל בין קישור כללי לבין קישור הכולל אינדקס או הדגשה, כדי שהיסטוריה לא תדרוס בקשה מפורשת לשורה 0.
 
-משמש לשיוך קובץ `.otzplugin` במערכת ההפעלה (לחיצה כפולה). הנתיב חייב להיות **מוחלט**, להסתיים ב־`.otzplugin`, ולא נתיב UNC/התקן — ראו "אבטחה" למטה.
+### הדגשה
 
-### תאימות `zayit://`
+הקדימות היא `m > mark > q`:
 
-הראוטר מנרמל קישורי `zayit://` של אפליקציית זַיִת לפורמט המקביל:
-- `zayit://book/{id}` ← ‏`otzaria://open/book/{id}`
-- `zayit://book/{id}/line/{index}` ← ‏`otzaria://open/book/{id}?index={index}`
+- `m` לא ריק מבקש הדגשת טקסט מסוים.
+- נוכחות `mark` מבקשת הדגשת קטע. זהו דגל לפי עצם נוכחות המפתח: גם `mark=false` נחשב נוכח.
+- `q` משמש הקשר חיפוש/הדגשה רק כשאין סימון מקומי ב־`m` או `mark`.
 
-## בניית קישורים בתוך התוכנה
+הדגשות `m` ו־`mark` הן חלק ממסלול ספר הטקסט; מסלול PDF משתמש בעמוד ולא באותו חוזה של הדגשת מקטע.
 
-[`lib/utils/book_link_builder.dart`](https://github.com/Otzaria/otzaria/blob/dev/lib/utils/book_link_builder.dart) — לוגיקה טהורה (ללא תלות ב־Flutter) לבניית קישורי ספר/מקטע/הדגשה, שמשמשת את פריטי "העתק קישור ישיר" בתפריטי ההקשר של קורא הטקסט וה־PDF, ואת קיצורי המקלדת המוגדרים ב־[`shortcut_validator.dart`](https://github.com/Otzaria/otzaria/blob/dev/lib/shortcuts/shortcut_validator.dart). הוספת סוג קישור חדש שמוצג למשתמש מתחילה שם.
+## מסכים, חיפוש וכלים
 
-## איך זה עובד מאחורי הקלעים
+| נתיב אחרי `otzaria://` | פעולה |
+| --- | --- |
+| `open/library` | ספרייה. |
+| `open/search` | פתיחת מסך החיפוש בלי להריץ שאילתה חדשה. |
+| `open/search?q=...&mode=...` | חיפוש חדש; `advanced`, `exact`, `fuzzy` או `smart`. |
+| `open/detection?q=...` | איתור מקורות, עם מילוי מוקדם אופציונלי. |
+| `open/inspection` | חזרה למסך הקריאה. |
+| `open/bookmarks` / `open/history` | חלוניות סימניות והיסטוריה. |
+| `open/settings` | הגדרות. |
+| `open/settings/<tab>` | לשונית הגדרות: `design`, `text`, `library`, `tools`, `shortcuts`, `system`, `about`. |
+| `open/tools` | בורר הכלים. |
+| `open/tool/<tool-id>` | פתיחת כלי לפי המזהה המלא בכרטיסיית כלי. |
+| `open/plugin/<plugin-id>` | פתיחת תוסף מותקן לפי מזהה. |
+| `open/sdk` | ניהול תוספים בהגדרות. |
+| `open/tab/<index>` | בחירת כרטיסייה פתוחה לפי מיקום מבוסס על 0. |
+| `open/report` | טופס דיווח על התוכנה. |
+| `open/reports` | ניהול דיווחים שמורים. |
+| `open/daily_page` | הפעולה המובנית לפתיחת הדף היומי. |
+| `open/donate` / `open/nedarim` | חלונית התרומה. |
+| `window/new` | בקשת חלון חדש; כשאין תמיכת חלונות, הטיפול מותאם למצב החלון הראשי. |
 
-```
-לחיצה על otzaria://...
-        ↓
-ה-OS מפעיל את אוצריא עם הארגומנט
-        ↓
-אוצריא כבר רצה?
-  לא → הפעלה רגילה + טיפול בארגומנטים
-  כן → הפרוסס המשני כותב ל-pending_external_activations.jsonl ויוצא;
-       המופע הקיים מזהה את השינוי דרך file watcher
-        ↓
-_handleExternalActivationUriString(uri)
-        ↓
-ExternalUriRouter.parseUri → ExternalUriAction (sealed)
-        ↓
-_dispatchExternalUriAction — switch יחיד → ניווט / פתיחת ספר / התקנה
-```
+`mode=smart` מסמן חיפוש חכם, בנפרד מ־`SearchMode.fuzzy`. מצב חסר או לא מוכר משתמש במסלול ברירת המחדל. תמיכת ה־URI אינה עוקפת דרישות נתונים, הסכמה או פלטפורמה של החיפוש החכם.
 
-### Single-instance ב־Windows
+לכלים קיימים גם aliases קצרים, כגון `open/calendar`, `open/gematria` ו־`open/notes`, הממופים למזהי `builtin.*`. רק כלים שמוגדר להם חוזה `ToolQuery` משתמשים ב־`q`; אין להניח שכל כלי מקבל שאילתה באותה צורה.
 
-ב־[`windows/runner/main.cpp`](https://github.com/Otzaria/otzaria/blob/dev/windows/runner/main.cpp) יש Mutex בשם `OtzariaAppSingleInstance`. מופע שני שמזהה מופע חי: מחלץ מהארגומנטים URIs שמתחילים ב־`otzaria:`, מוסיף אותם כשורות JSONL ל־`%APPDATA%\otzaria\pending_external_activations.jsonl`, ויוצא מיד. המופע הראשון מאזין לקובץ דרך [`ExternalActivationQueue`](https://github.com/Otzaria/otzaria/blob/dev/lib/core/external_activation_queue.dart); הקובץ עובר rename ל־`.processing` בזמן הקריאה כדי לא לאבד URIs אם המופע נסגר באמצע. ב־Android/iOS יש ערוץ פלטפורמה — [`external_activation_channel.dart`](https://github.com/Otzaria/otzaria/blob/dev/lib/core/external_activation_channel.dart).
+## רענון ספרייה ומידע אבחוני
 
-### הראוטר — `ExternalUriRouter`
+`otzaria://library/reindex` מבקש רענון מהדיסק ועדכון האינדקס, למשל לאחר שתוכנה חיצונית שינתה קבצים. הוא אינו שם נרדף למחיקת כל האינדקס.
 
-ראוטר יחיד — [`lib/core/external_uri_router.dart`](https://github.com/Otzaria/otzaria/blob/dev/lib/core/external_uri_router.dart) — הוא **נקודת הכניסה היחידה** לפענוח. הוא מנתב את כל הכתובות ל־`sealed class ExternalUriAction` עם variant לכל סוג פעולה: `OpenScreenAction`, ‏`OpenToolAction`, ‏`OpenPluginAction`, ‏`SwitchToTabAction`, ‏`OpenBookAction`, ‏`OpenPdfBookAction`, ‏`OpenSettingsTabAction`, ‏`OpenHistoryAction`, ‏`OpenBookmarksAction`, ‏`RunSearchAction`, ‏`RunDetectionAction`, ‏`OpenInspectionAction`, ‏`OpenSdkAction`, ‏`OpenDailyPageAction`, ‏`InstallPluginAction`, ‏`InstallLocalPluginAction`.
+`otzaria://info` פותח דוח מידע; אפשר לבקש נושא מסוים: `app`, `library`, `folders`, `plugins` או `errors`.
 
-לפענוח `plugin/install` הראוטר מאציל ל־[`PluginStoreLinkParser.parseUri`](https://github.com/Otzaria/otzaria/blob/dev/lib/plugins/services/plugin_store_link_parser.dart) ועוטף את התוצאה ב־`InstallPluginAction`.
+- `limit` מגביל את מספר שגיאות הלוג; ברירת המחדל היא 5 והתקרה 50.
+- `files` מגביל את פירוט הקבצים בתיקיות אישיות; 0 מבקש ספירות בלבד והתקרה בקישור היא 500.
 
-ל־`OpenBookAction`/`OpenPdfBookAction` יש `hasExplicitPosition` — קישור "חשוף" ללא מיקום לא מזיז טאב שכבר פתוח על הספר.
+הדוח עשוי להכיל נתיבי קבצים ומידע מקומי. פתיחת דוח אינה פעולת שיתוף או שליחה שלו.
 
-### הדיספצ'ר
+## התקנת תוספים
 
-ב־[`main_window_screen.dart`](https://github.com/Otzaria/otzaria/blob/dev/lib/navigation/view/main_window_screen.dart) הפונקציה `_handleExternalActivationUriString`: מפענחת (אם `null` — מתעלמת בשקט), מציפה את החלון (`_bringWindowToFront`), ואז `_dispatchExternalUriAction` עם `switch` יחיד על ה־sealed class. נקודות עדינות:
+`otzaria://plugin/install?url=...` פותח מסלול התקנה מכתובת HTTP או HTTPS. `overwrite` מבקש טיפול בתוסף קיים, אך אינו מבטל את שלבי האישור ומדיניות ההתקנה.
 
-- **`OpenToolAction`** — ניווט ל־`Screen.more` ואז `requestOpenTool(toolId)` עם retry מדורג; ב־`ToolsScreen` יש תור pending לכלי שה־descriptor שלו עוד לא נטען (תוסף שטרם הגיע מ־PluginSystemBloc). אחרי 5 שניות בלי הצלחה — `UiSnack.showError`.
-- **`OpenPluginAction`** — ממתין גם ל־`PluginSystemLoaded`, מאתר את התוסף וקורא ל־`openPluginTransiently` — שמטפל גם במוצמד (ניתוב ל־`requestOpenTool`) וגם בלא־מוצמד (לשונית transient). תוסף חסר/מושבת → `UiSnack.showError`.
-- **`OpenBookAction`** — ‏`await DataRepository.instance.library`, איתור לפי `b.id`, ואז `openBook(...)` עם index/הדגשות.
-- **`RunSearchAction`** — יוצר `SearchingTab` חדש, מוסיף ל־HistoryBloc + TabsBloc, מנווט ל־`Screen.search`; החיפוש מופעל מ־`TantivyFullTextSearch.initState`.
-- **`InstallLocalPluginAction`** — ‏`InstallPluginRequested` ל־PluginSystemBloc; דיאלוג ההרשאות נפתח דרך `BlocListener`.
+`token` ו־`callback` משמשים למסירת תוצאת התקנה לחנות. callback מותר רק באותו origin של כתובת ההורדה לפי בדיקות המנתב; אין להפוך את הפרמטר ליעד דיווח חופשי.
 
-## הוספת יעד חדש
+`otzaria://plugin/install-local?path=...` משמש לפתיחת חבילת `.otzplugin` מקומית. הנתיב חייב להיות מוחלט, בעל הסיומת המתאימה ואינו יכול להיות נתיב UNC או התקן. מאחר שקישור יכול להגיע מדף אינטרנט, אין לקרוא ממנו קובץ שרירותי בלי בדיקות אלה.
 
-1. **ראוטר** — אם זו פעולה חדשה: variant חדש ב־`ExternalUriAction` + ענף ב־`_parseOpen`. אם זה כלי מובנה חדש — מספיק alias ב־`_toolAliases`.
-2. **דיספצ'ר** — ‏`case` חדש ב־`_dispatchExternalUriAction`. הקומפיילר אוכף exhaustive matching על ה־sealed class.
-3. **בדיקות** — ‏[`test/core/external_uri_router_test.dart`](https://github.com/Otzaria/otzaria/blob/dev/test/core/external_uri_router_test.dart): כתובת תקינה, כתובות שנדחות, case-insensitivity.
-4. **תיעוד** — עדכון טבלת הכתובות ב־[docs/deep_links.md](https://github.com/Otzaria/otzaria/blob/dev/docs/deep_links.md) ובדף זה.
+ראה [[מערכת התוספים|Plugins]] ו[[פיתוח תוספים|Plugin-Development]].
 
-## אבטחה
+## הפעלה חיצונית וריבוי חלונות
 
-- **אין התקנת תוסף ללא אישור משתמש** — גם עם `overwrite=true` המשתמש רואה קבצים והרשאות לפני ההתקנה.
-- **`plugin/install`** מקבל רק `http`/`https`; ‏`file://` וכל סכמה אחרת נדחות.
-- **`plugin/install-local`** — הנתיב חייב מוחלט (ב־Windows כולל אות כונן מפורשת), בסיומת `.otzplugin`, ולא UNC/התקן (`\\server\share`, ‏`\\.\`, ‏`\\?\`, ‏`//host`). קישור `otzaria://` ניתן להפעלה מדף אינטרנט — נתיב UNC היה גורם לחיבור SMB ודליפת אישורי NTLM; נתיב יחסי נפתר מול תיקיית העבודה ולכן אינו מהימן.
-- **כתובת לא מוכרת** → התעלמות שקטה (עיצובית, כדי לא להפחיד משתמש שלחץ על קישור מגרסה עתידית); **ספר לא קיים** → הודעת שגיאה מפורשת.
+הקליטה עוברת דרך רישום הפרוטוקול בפלטפורמה, ערוץ הפעלה ותור הפעלות לפי הצורך.
 
-## קבצים מרכזיים
+`ExternalActivationService` הוא שירות ברמת התהליך. הוא מחבר את `ExternalActivationChannel` ואת `ExternalActivationQueue`, מנקז בקשות ומנתב אותן לחלון הגלוי שהיה פעיל לאחרונה. פעולה של יצירת חלון חדש מטופלת כבקשה ייעודית.
 
-| קובץ | תפקיד |
-|--------|--------|
-| [`lib/core/external_uri_router.dart`](https://github.com/Otzaria/otzaria/blob/dev/lib/core/external_uri_router.dart) | הראוטר האחיד + ‏sealed ‏`ExternalUriAction` |
-| [`lib/utils/book_link_builder.dart`](https://github.com/Otzaria/otzaria/blob/dev/lib/utils/book_link_builder.dart) | בניית קישורי ספר לפעולות "העתק קישור ישיר" |
-| [`lib/plugins/services/plugin_store_link_parser.dart`](https://github.com/Otzaria/otzaria/blob/dev/lib/plugins/services/plugin_store_link_parser.dart) | פענוח `plugin/install` (משמש את הראוטר) |
-| [`lib/plugins/services/plugin_protocol_registration_service.dart`](https://github.com/Otzaria/otzaria/blob/dev/lib/plugins/services/plugin_protocol_registration_service.dart) | רישום דינמי של הסכמה ב־Windows/Linux |
-| [`lib/core/external_activation_queue.dart`](https://github.com/Otzaria/otzaria/blob/dev/lib/core/external_activation_queue.dart) | תור JSONL בין מופעים |
-| [`lib/core/external_activation_channel.dart`](https://github.com/Otzaria/otzaria/blob/dev/lib/core/external_activation_channel.dart) | ערוץ פלטפורמה ל־URIs בזמן ריצה (Android/iOS) |
-| [`lib/navigation/view/main_window_screen.dart`](https://github.com/Otzaria/otzaria/blob/dev/lib/navigation/view/main_window_screen.dart) | האזנה, פענוח ודיספצ'ר |
-| [`windows/runner/main.cpp`](https://github.com/Otzaria/otzaria/blob/dev/windows/runner/main.cpp) | ‏single-instance והעברת ארגומנטים לתור |
-| [`test/core/external_uri_router_test.dart`](https://github.com/Otzaria/otzaria/blob/dev/test/core/external_uri_router_test.dart) | בדיקות הראוטר |
+חלונות נרשמים ומוסרים עם מחזור החיים שלהם. אין להקים מנקז תור עצמאי בכל חלון או להפעיל כל קישור בכל ה־views של אותו isolate. `CoalescingDrainRunner` מאפשר בקשת ניקוז נוספת בלי לעבד את התור במקביל באופן מתחרה.
+
+`PluginProtocolRegistrationService` רושם את הפרוטוקול ואת שיוך קובצי התוספים בהתקנה רגילה ב־Windows וב־Linux. כאשר `AppPaths.isPortable` הוא `true`, השירות חוזר בלי לרשום שיוכים מערכתיים, כדי שלא להשאיר במחשב המארח נתיב לתוכנה שעלולה לעבור או להיעלם. לכן הפעלה מחדש של התקנה ניידת אינה מתקנת שיוך חסר, ואין להבטיח שקישור חיצוני יפתח אותה. במערכות אחרות חלק מהרישום נמצא בקובצי הפלטפורמה.
+
+## תאימות ובניית קישורים
+
+`zayit://book/<id>/line/<index>` מנורמל לפורמט המקביל של אוצריא. אין להשתמש בתאימות זו כהוכחה שמזהי ספרים מכל מקור חיצוני שקולים למזהי הספרייה המקומית.
+
+`book_link_builder.dart` הוא קוד טהור, ללא תלות ב־Flutter. הוא מרכז קישורים לספר, למקטע, להדגשה ולעמוד PDF, כולל פרמטר המקור וקידוד הטקסט. מומלץ להשתמש בו במקום להרכיב מחרוזת ידנית.
 
 ## דפים קשורים
 
-- [[קישורי עומק למשתמש|User-Deep-Links]]
-- [[הניווט והמסך הראשי|Navigation]]
-- [[פתיחת ספרים וניווט|Book-Opening]]
-- [[מערכת התוספים|Plugins]]
+- [[מדריך קישורים למשתמש|User-Deep-Links]]
+- [[פתיחת ספרים|Book-Opening]]
+- [[כרטיסיות וחלונות|Tabs-and-Workspaces]]
+- [[תוספים|Plugins]]
+
+## מקורות בקוד
+
+- [מפרט הפעולות והמנתב](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/core/external_uri_router.dart)
+- [בוני קישורים ומקורות](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/utils/book_link_builder.dart)
+- [מודל מקור ספר](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/models/book_source.dart)
+- [שירות הפעלה חיצונית](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/app_scope/external_activation_service.dart)
+- [ערוץ הפעלה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/core/external_activation_channel.dart) ו[תור הפעלות](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/core/external_activation_queue.dart)
+- [רישום הפרוטוקול](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/plugins/services/plugin_protocol_registration_service.dart)
+- [מידע אבחוני](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/core/info/app_info_service.dart)
+- [מתאם פתיחת ספרים](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/utils/navigation/book_open_coordinator.dart)
 
 </div>

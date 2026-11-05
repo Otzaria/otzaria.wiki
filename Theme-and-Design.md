@@ -1,48 +1,89 @@
 <div dir="rtl">
 
-# מערכת העיצוב (Theme)
+# מערכת העיצוב
 
-כל העיצוב מרוכז ב־`lib/theme/` עם barrel export ב־`theme_exports.dart`. **כלל ברזל בפרויקט: אסור צבעים קשיחים (hardcoded) בקבצי פיצ'ר** — הכל נגזר מ־`Theme.of(context).colorScheme` או מהטוקנים שלהלן.
+דף מפתחים זה מתאר את מערכת העיצוב בענף `dev`. הקוד המשותף נמצא ב־`lib/theme/`, ורכיבי הממשק ב־`lib/widgets/`. שינוי צבע, ריווח או סגנון משותף צריך להתחיל בשכבה הזאת, כדי להישאר עקבי במצב בהיר, במצב כהה ובחלונות בגדלים שונים.
 
-## `AppThemeData` — ‏`app_theme_data.dart`
+## מאין מגיע כל ערך
 
-- **`createColorScheme(seedColor, brightness)`** — מקור האמת לבניית `ColorScheme`, מבוסס `ColorScheme.fromSeed`. צבע seed ניטרלי (רוויה < 0.1) מקבל וריאנט `monochrome`, אחרת `tonalSpot`. הפונקציה משמשת גם את האפליקציה **וגם את בניית ה־payload לתוספים** — כך תוספים מקבלים בדיוק את אותם צבעים.
-- `light()` / `dark()` — ערכות Material 3. גופן בסיס `Roboto`; ‏`bodyMedium` בגופן `candara` בגודל 18. מוגדרים theme-ים לכפתורים, TabBar, ‏tooltips, תפריטים (בסגנון Chrome) ודיאלוגים.
-- **Hover גלובלי בצבע primary** (לא אפור): ‏8% ל־hover, ‏12% ל־pressed/focused. זו הסיבה שאסור להוסיף `hoverColor`/`splashColor`/`overlayColor` בקבצי פיצ'ר — התמה כבר מחשבת הכל.
-- **`AppMenuMetrics`** — ‏`ThemeExtension` לדחיסות תפריטים (מצב תפריט קומפקטי בדסקטופ), עם `lerp`.
+| צורך | מקור |
+|---|---|
+| צבעי פעולה, טקסט, שגיאה ומשטחים | `Theme.of(context).colorScheme` |
+| רקע בעל משמעות מסוימת, כגון קורא או חלונית | `AppSurfaces` |
+| ריווח, רדיוס, מידות ואנימציות | `AppTokens` |
+| גובה וגודל טקסט בשדות קלט | `AppInputTokens` |
+| נקודות מעבר וריווח רספונסיבי | `LayoutBreakpoints`, ‏`LayoutPadding`, ‏`LayoutConstraints` |
+| גופנים, משקלים והתאמות רינדור | `AppFonts` |
+| צבעים קבועים מכוונים, כגון דף מודפס | `AppColors` |
+| בחירת צבעי הנושא למשתמש | `AppSeedColors` |
 
-## טוקנים
+לייבוא משותף אפשר להשתמש ב־`theme_exports.dart`. אין לשכפל מספר או צבע מתוך הטבלה אל קובץ פיצ'ר כדי להשיג אותו מראה.
 
-### `AppTokens` — ‏`app_tokens.dart`
-מקור אמת למידות: ריווח (XS=4 עד XL=32), רדיוס אחיד 8 (`borderRadiusAll`, ‏`roundedShape`), טיפוגרפיה (fontSM=12 עד fontXL=18), ‏elevation, משכי אנימציה, מידות ידיות גרירה וכרטיסיות פאנל. כולל `AppTextStyles` לכותרות הגדרות.
+## `AppThemeData`
 
-### `AppSeedColors` — ‏`app_seed_colors.dart`
-צבעי ה־seed שהמשתמש בוחר מהם, עם שמות עבריים (אדום, כתום, ענבר...). ברירות מחדל: `darkBrown` למצב בהיר, `purple` למצב כהה. `nameOf(color)` מחזיר את השם העברי.
+`createColorScheme(seedColor, brightness)` הוא מקור משותף לאפליקציה ול־payload הצבעים של התוספים. הוא משתמש ב־Material 3: צבע seed ניטרלי מקבל `monochrome`, וצבע אחר מקבל `tonalSpot`. לערכות בהירות מסוימות, ובהן לבן ופרגמנט, יש התאמת משטחים מפורשת כדי לשמר את ההבדל שבחר המשתמש.
 
-### `AppColors` — ‏`app_colors.dart`
-צבעים קבועים שבמכוון אינם נגזרים מה־ColorScheme: גוני המצב הכהה (`darkScaffold=0xFF242424`, ‏`darkCard`, ‏`darkAppBar` ועוד), `dialogBarrier`, ו־`pageWhite` (רקע לבן קבוע לרינדור PDF והדפסה).
+`light()` מגדיר את סגנונות הרכיבים, ו־`dark()` משתמש באותה הגדרת רכיבים עם סכמת הצבעים הכהה. גופן הממשק הבסיסי הוא `Roboto`; אין עוד override של `bodyMedium` ל־`candara`. גופן תוכן הספר נבחר בנפרד דרך הגדרות הקריאה.
 
-### `AppSurfaces` — ‏`app_surfaces.dart`
-רקעים תלויי־הקשר: ‏`readerBackground`, ‏`panelBackground`, ‏`topBarBackground`, ‏`card`, ‏`selectedItem`, ‏`scrollbarThumb` ועוד. **זו נקודת ה־override היחידה לרקעים** — אם צריך רקע או שקיפות מותאמים, מגדירים כאן ולא בקובץ הפיצ'ר.
+מצבי hover, focus ו־pressed מוגדרים בתמה. אל תוסיף בקובץ מסך חישוב שקיפות או צבע hover מקומי כדי לחקות כפתור קיים. אם חסר מצב משותף, הוסף אותו לרכיב או לתמה ובדוק את הצרכנים שלו.
 
-### `layout_tokens.dart`
-‏`LayoutBreakpoints` ‏(compact=600, ‏medium=840, ‏expanded=1200), ‏`LayoutPadding`, ‏`LayoutConstraints` (רוחב תוכן מרבי לפאנל 860, רוחב סרגל צד 210).
+`AppMenuMetrics` מגיע מהחבילה המקומית `otzaria_context_menu` ומשולב כ־ThemeExtension. צפיפות התפריטים במחשב נגזרת מהגדרת הממשק; אין לשחזר את החישוב בכל תפריט.
 
-## גופנים — `AppFonts` (‏`app_fonts.dart`)
+## טוקנים ופריסה
 
-- ברירות מחדל: **FrankRuhlCLM** (טקסט ראשי), **NotoRashiHebrew** (מפרשים), **TaameyAshkenaz** (עריכה עם טעמי מקרא).
-- תמיכה ב־Variable Fonts — ציר `wght` עם `FontVariation` לקבלת בולד אמיתי.
-- טעינת גופני מערכת (`SystemFonts`) וסיווג serif/sans-serif.
+`AppTokens` מגדיר, בין היתר, ריווחים 4/8/16/24/32, רדיוס משותף 8, סולם גדלי טקסט ומשך אנימציות. השתמש בשם שמתאים למשמעות הערך, ולא במספר זהה שנכתב מחדש.
 
-## כללי עבודה עם התמה (מ־CLAUDE.md)
+`AppInputTokens` מרכז את המידות של שדות רגילים ומצומצמים. כך שדה חיפוש, תיבת קלט ושדה בתוך דיאלוג נשארים תואמים להגדרת הצפיפות.
 
-1. אין צבעים קשיחים — רק `colorScheme`.
-2. אין `hoverColor`/`splashColor`/`overlayColor`/`withValues(alpha:)` מחוץ ל־`lib/theme/` (חריגים: ‏`hoverColor: Colors.transparent` על ListTile עם כפתורים; צללים; שכבות טעינה).
-3. אייקונים — קודם `otzaria_icons` (תמיד ב־`Icon` רגיל), ורק למה שאין בו — `fluentui_system_icons`, כיווניים דרך `RtlIcon`. אסור Material/Cupertino. הפירוט והחריגים: `docs/agent_ui_reference.md`.
+`LayoutBreakpoints` מגדיר את נקודות המעבר 600, 840 ו־1200; `LayoutConstraints.panelContentMaxWidth` מגביל תוכן פאנל ל־860. אלה טוקנים לתשתית, ולא הבטחה שכל מסך מחליף פריסה באותה נקודה. למשל, חלונית קריאה מתחשבת גם ברוחב המינימלי של התוכן שנותר לצדה. אין קבוע משותף נוכחי של 210 לרוחב כל סרגלי הצד.
+
+## משטחים וצבעים
+
+`AppSurfaces` מספק צבע לפי תפקיד: רקע קורא, רקע מסכי לוח, סרגל עליון, חלונית ניווט, כרטיס, בחירה והדגשה. זו הדרך להבחין בין משטחים בלי לפזר החלטות צבע ושקיפות בקבצי המסכים.
+
+`AppColors` מיועד למקרים מכוונים שאינם צבע דינמי רגיל: למשל רקע נייר לבן בהדפסה, מחסום דיאלוג והדגשה קבועה. רקע לבן של דף PDF אינו חייב להפוך ל־`surface` כהה. הבחירה צריכה להתבסס על משמעות הרכיב, ולא על נוחות מקומית.
+
+כאשר מוסיפים צבע, בדוק גם את צבע הטקסט או האייקון שמונח עליו. השתמש בזוגות תפקידים מתאימים, כגון `primary` ו־`onPrimary`, כדי לשמור על ניגודיות.
+
+## גופנים
+
+`AppFonts` מפריד בין שם הגופן שבחר המשתמש לבין משפחת הרינדור והמשקל הזמינים בפועל. ברירות המחדל לתוכן הן `FrankRuhlCLM` לטקסט ראשי ו־`NotoRashiHebrew` למפרשים; לעורך יש ברירת מחדל משלו.
+
+המערכת מכירה גופנים משתנים, ציר `wght`, גופנים בעלי קובץ bold נפרד וגופני מערכת בפלטפורמות המתאימות. השתמש בפונקציות העזר של `AppFonts` במקום להניח ש־`FontWeight.bold` עם שם המשפחה המקורי תמיד יבחר את הפנים הנכונות.
+
+יש לבדוק ניקוד, סימנים משולבים וטקסט מעורב בגופן שנבחר, במיוחד אם השינוי נוגע למדידה, לכותרות או לייצוא PDF. מדידה בגופן אחד ורינדור באחר עלולים לגרום לחיתוך או לשינוי גלילה.
+
+## שפה וכיווניות
+
+כיוון מעטפת הממשק נקבע ב־`ChromeDirectionality` לפי שפת ההגדרות, בעוד תוכן הקריאה מקבל כיוון משלו. השתמש ב־`EdgeInsetsDirectional`, ‏`AlignmentDirectional` ויישור לפי `start/end` כשמדובר במיקום יחסי לכיוון הממשק.
+
+נתיב, כתובת URL או מספר גרסה עשויים להזדקק לתצוגה משמאל לימין גם בתוך מסך עברי. אין להפוך את כל המסך לשם כך, ואין לכפות RTL על טקסט שכבר יורש את הכיוון הנכון.
+
+## אייקונים
+
+המדיניות המלאה נמצאת ב־`docs/agent_ui_reference.md`:
+
+- כשהאייקון המתאים קיים בספריית אוצריא, השתמש ב־`Icon(OtzariaIcons...)`. האייקונים שלה כבר מצוירים בכיוון המיועד ואין להעבירם דרך `RtlIcon`.
+- לפקדי ממשק כלליים ולמה שחסר בספריית אוצריא, השתמש ב־Fluent. אייקון Fluent כיווני שרשום במפות `rtl_icon.dart` מוצג באמצעות `RtlIcon`; אחר מוצג ב־`Icon` רגיל.
+- אין להוסיף היפוך ידני סביב אייקון בקובץ פיצ'ר. את החריגים המכוונים, כגון אייקון הספרייה והחיפוש בתוך ספר, יש לשמר לפי מדריך הממשק.
+- אין להשתמש באייקוני Material או Cupertino כתחליף מקומי.
+
+## בדיקה של שינוי עיצוב
+
+לשינוי נראה לעין, בדוק את הרכיב בבהיר ובכהה, בערכת נושא ניטרלית וצבעונית, בממשק רגיל ומצומצם ובחלון צר. אם השינוי נוגע לכיוון או לקלט, בדוק גם עברית ואנגלית, מקלדת ועכבר. שינוי בטוקן משותף מצריך מבט על יותר ממסך אחד, משום שהוא עשוי להשפיע על כל צרכני הטוקן.
 
 ## דפים קשורים
 
 - [[רכיבי UI משותפים|UI-Components]]
 - [[הגדרות|Settings]]
+- [[מדריך פיתוח|Development-Guide]]
+
+## מקורות בקוד
+
+- [בניית התמה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/theme/app_theme_data.dart)
+- [טוקנים](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/theme/app_tokens.dart), [טוקני קלט](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/theme/app_input_tokens.dart), [פריסה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/theme/layout_tokens.dart)
+- [משטחים](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/theme/app_surfaces.dart), [צבעים קבועים](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/theme/app_colors.dart), [גופנים](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/theme/app_fonts.dart)
+- [כיווניות](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/settings/l10n/chrome_directionality.dart)
+- [הנחיות הממשק](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/docs/agent_ui_reference.md)
 
 </div>

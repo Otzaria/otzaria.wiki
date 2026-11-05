@@ -2,117 +2,131 @@
 
 # ארכיטקטורת האפליקציה
 
-דף זה מתאר את הארכיטקטורה הכללית של אוצריא — אפליקציית Flutter רב־פלטפורמית (Windows, Linux, Android, iOS, macOS) לספרייה תורנית.
+אוצריא בנויה ב־Flutter וב־Dart, עם מנוע חיפוש מקומי ורכיבים נייטיביים לפי פלטפורמה. דף זה מתאר את ענף `dev` ומכוון את הקורא למקומות שבהם מתקבלות החלטות. הוראות ההתקנה והפלטפורמות שלהן מוצעים קבצים נמצאות ב[[מדריך ההתקנה|User-Installation]]; עצם קיום תיקיית פלטפורמה במאגר אינו אישור שקיימת עבורה הפצה למשתמש.
 
-## עקרונות יסוד
+## זרימת עבודה טיפוסית
 
-### תבנית BLoC
-ניהול המצב (State Management) מבוסס על חבילת `flutter_bloc`. כל פיצ'ר בנוי מ־שלושה חלקים:
+פעולת משתמש מגיעה ל־widget, לאירוע BLoC או לשירות מתאם. הלוגיקה משתמשת ב־repository ובשירותי התחום, ואלה קוראים מסד נתונים, קבצים או רשת. המצב החדש חוזר לממשק דרך BLoC, Cubit או notifier מתאים.
 
-- **Events** — פעולות משתמש או אירועי מערכת (מחלקות `sealed` היורשות מ־Equatable).
-- **States** — מצבי UI (Initial / Loading / Loaded / Error).
-- **Bloc** — הלוגיקה העסקית שממירה אירועים למצבים.
+`flutter_bloc` הוא דפוס ניהול המצב העיקרי, אבל לא כל רכיב הוא BLoC: יש גם Cubit-ים, `ChangeNotifier`-ים ושירותים משותפים. בעת הרחבת פיצ'ר יש להמשיך את הדפוס שלו ולהפריד בין UI, לוגיקה וגישה לנתונים.
 
-ה־BLoCs הראשיים נרשמים ב־`AppBootstrap` (ראו [[רצף האתחול|App-Startup]]): `SettingsBloc`, `LibraryBloc`, `TabsBloc`, `NavigationBloc`, `IndexingBloc`, `HistoryBloc`, `BookmarkBloc`, `WorkspaceBloc`, `FindRefBloc`, `PersonalNotesBloc`, `PluginSystemBloc`, `LibraryUpdateBloc` ועוד. Observer גלובלי (`AppBlocObserver` ב־`lib/app_bloc_observer.dart`) מדפיס שגיאות במצב debug.
-
-### תבנית Repository
-כל גישה לנתונים (מסד נתונים, קבצים, רשת) עוברת דרך שכבת Repository שמפרידה בין הלוגיקה העסקית לשכבת הנתונים. פירוט ב[[שכבת הנתונים|Data-Layer]].
-
-### מבנה פיצ'ר סטנדרטי
-
-```
-lib/feature_name/
-├── bloc/          # feature_bloc.dart, feature_event.dart, feature_state.dart
-├── models/        # מודלים
-├── repository/    # שכבת נתונים
-└── view/          # מסכים ו-widgets
-```
-
-## מבנה התיקיות ב־lib/
-
-| תיקייה | תפקיד |
+| שכבה בפיצ'ר | תוכן רגיל |
 |---|---|
-| `main.dart`, `app.dart` | נקודת כניסה, אתחול, MaterialApp |
-| `navigation/` | ניווט ראשי, המסך הראשי, שערי startup |
-| `tabs/` | מערכת הטאבים (טקסט, PDF, חיפוש, משולב) |
-| `workspaces/` | שולחנות עבודה |
-| `library/` | מסך עיון הספרייה |
-| `text_book/` | קורא ספרי הטקסט (הפיצ'ר הגדול ביותר) |
-| `pdf_book/` | קורא PDF |
-| `search/` | חיפוש מלא־טקסט (מנוע Tantivy ב־Rust) |
-| `indexing/` | בניית אינדקס החיפוש |
-| `find_ref/` | איתור מקורות (קפיצה למראה מקום) |
-| `data/` | ספקי נתונים ו־repositories מרכזיים |
-| `models/` | מודלים גלובליים (Book, Links, TOC) |
-| `settings/` | הגדרות, גיבוי, מיקום ספרייה |
-| `bookmarks/`, `history/`, `personal_notes/` | תוכן אישי |
-| `plugins/` | מערכת התוספים |
-| `tools/` | כלים מובנים (מילון, לוח שנה, גימטריה ועוד) |
-| `library_update/` | עדכון הספרייה (דלתא/מלא) |
-| `update/` | עדכון האפליקציה עצמה |
-| `migration/` | מיגרציות DB וסנכרון רקע |
-| `user_content_import/` | ייבוא תוכן משתמש (CSV קישורים ודורות) |
-| `external_catalog/` | קטלוג ספרים חיצוני |
-| `theme/` | מערכת העיצוב ([[פירוט|Theme-and-Design]]) |
-| `widgets/` | רכיבי UI משותפים ([[פירוט|UI-Components]]) |
-| `shortcuts/` | קיצורי מקלדת ([[פירוט|Keyboard-Shortcuts]]) |
-| `core/` | תשתיות ליבה: UiSnack, הודעות, לוגים, חלון |
-| `services/` | שירותים כלליים (דיווח שגיאות, פרטי ספר וכו') |
-| `printing/` | הדפסה |
-| `work_status/` | סטטוס עבודות רקע |
-| `tour/` | סיור היכרות למשתמש חדש |
-| `empty_library/` | מסך ספרייה ריקה והורדה ראשונית |
-| `utils/` | כלי עזר (פתיחת ספר, פרסור TOC ועוד) |
+| `bloc/` | אירועים, מצב והכרעות |
+| `models/` | נתונים וערכים יציבים |
+| `repository/` או `services/` | גישה לנתונים ופעולות תחום |
+| `view/` | מסכים ורכיבים ייעודיים |
 
-## עיקרון "מקור אמת יחיד"
+## היקף התהליך לעומת היקף החלון
 
-עיקרון חוזר בקוד — לכל סוג החלטה יש מקום אחד בלבד:
+זו הבחנה מרכזית במבנה הנוכחי:
 
-| נושא | מקור האמת |
+| היקף | ספקים ודוגמאות | משמעות |
+|---|---|---|
+| `AppScopeProviders` | הגדרות, אינדוקס, סימניות, עדכוני ספרייה ותוספים, נתוני שמור וזכור | שירותים ומצב שמשותפים לתהליך |
+| `WindowScopeProviders` | טאבים, ניווט, היסטוריה, שולחן עבודה, פוקוס, מסך מלא, מצב תוספים בחלון | מצב והתנהגות של חלון אחד |
+| `AppWindowKeys` ו־`AppWindowScope` | Navigator, זהות החלון ותפקידו | בעלות על דיאלוגים, הודעות ורכיבי UI |
+| `ProcessDuties` | בעלות על פעולות תהליך | מניעת ביצוע כפול של עבודות כלליות מכל חלון |
+
+ספק של חלון יכול להשתמש בספק תהליך שמעליו. ספק תהליך אינו אמור לקרוא ספק חלון. כשפעולה אסינכרונית צריכה לחזור לממשק מסוים, יש לשמור את זהות החלון המתאים, ולא להניח שהחלון הפעיל בסיום הוא החלון שהתחיל את הפעולה.
+
+במחשבים, תשתית `core/windowing/multiview/` מנהלת כמה תצוגות Flutter באותו מנוע. התמיכה נבדקת בזמן ריצה; ב־macOS נדרש גם אישור מה־runner. קוד פלטפורמה וגרירת כרטיסיות נמצאים מאחורי שכבת החלונות. פיצול תוכן בתוך כרטיסייה הוא מנגנון נפרד מריבוי חלונות.
+
+## מפת הקוד
+
+| מקום | תפקיד |
 |---|---|
-| מידות, ריווח, רדיוסים | `AppTokens` (`lib/theme/app_tokens.dart`) |
-| בניית ColorScheme | `AppThemeData.createColorScheme` — משותף לאפליקציה **ולתוספים** |
-| קיצורי מקלדת | `ShortcutValidator.defaultShortcuts` |
-| מיפוי מקשים | `KeyMap` (`lib/shortcuts/key_map.dart`) |
-| טקסטים של הודעות למשתמש | קטלוגי `lib/core/messages/` |
-| קיבוץ מפרשים | `buildCommentatorGroups` |
+| `main.dart`, `app.dart` | אתחול, הרכבת הספקים ויישום Flutter |
+| `app_scope/` | הפרדת שירותי תהליך וחלון והפעלות חיצוניות |
+| `navigation/` | מסך ראשי, סרגל ניווט ומעבר בין יעדים |
+| `tabs/`, `workspaces/` | כרטיסיות, פיצול ושולחנות עבודה |
+| `library/`, `find_ref/` | עץ הספרייה ואיתור ספר או מקור |
+| `text_book/`, `pdf_book/`, `book_common/` | קוראים ורכיבים משותפים להם |
+| `text_display/` | תצוגת טקסט לפי יעד, ערוץ ותצוגה |
+| `search/`, `indexing/` | חיפוש מלא־טקסט ואינדקסים מקומיים |
+| `semantic_search/` | תשתית החיפוש הסמנטי ונתוניו |
+| `data/`, `models/` | ספקים, זהויות ספר ומודלים משותפים |
+| `migration/`, `attached_libraries/` | שכבת SQLite, סנכרון ומסדים מצורפים |
+| `settings/` | העדפות, שפה, מיקומים וגיבוי |
+| `bookmarks/`, `history/`, `personal_notes/` | נתונים אישיים ופעולות עליהם |
+| `plugins/`, `tools/` | תוספים וכלים מובנים |
+| `library_update/`, `update/` | עדכון הספרייה ועדכון התוכנה |
+| `user_content_import/`, `external_catalog/` | ייבוא וקטלוג חיצוני |
+| `printing/` | הכנת פלט והדפסה |
+| `theme/`, `widgets/`, `shortcuts/` | מערכת עיצוב, רכיבים וקלט |
+| `core/` | נתיבים, חלונות, מצב משתמש, הודעות ולוגים |
+| `work_status/`, `tour/` | חיווי עבודות וסיור היכרות |
+| `packages/` בשורש המאגר | חבילות מקומיות משותפות, ובהן תפריטים וחוזה דיווחים |
 
-## התמדה (Persistence)
+## נתונים והתמדה
 
-- **Hive** — boxes: `tabs`, `workspaces`, `history`, `bookmarks`, `error_reports_queue`.
-- **flutter_settings_screens** (`Settings`) עם `HiveCache` (נפילה ל־`SharePreferenceCache`) — הגדרות האפליקציה.
-- **SQLite** — `seforim.db` (ספריית הספרים, לקריאה בלבד), `cache.db` (נתוני ריצה), `user_books.db` (ספרים אישיים). פירוט ב[[שכבת הנתונים|Data-Layer]].
+| נתון | מימוש עיקרי |
+|---|---|
+| ספרייה רשמית | `seforim.db` דרך שכבת SQLite וספקי הספרייה |
+| ספרים אישיים ונתוני מטמון | מסדים ייעודיים כגון `user_books.db` ו־`cache.db` |
+| היסטוריה, סימניות ושולחנות עבודה | רשימות ב־`user_state.db` דרך `UserStateListRepository` |
+| סשנים של חלונות וכרטיסיות | `WindowSessionStore` ב־`user_state.db` |
+| תור דיווחים ממתינים | `PendingReportStore` באותו מסד מצב משתמש |
+| העדפות | `Settings` המקומי עם `HiveCache` ומסלול חלופי ל־SharedPreferences |
+| התאמות לפי ספר | JSON דרך `PerBookSettings` |
+| תוספים, הרשאות ונתוני מארח | `plugins_host.db` ונתיבי הקבצים של מערכת התוספים |
+| אינדקס חיפוש | קובצי מנוע החיפוש המקומי, בנפרד ממסד הספרייה |
 
-## תקשורת בין רכיבים מנותקים
+שמות היסטוריים כגון `boxName` עדיין מופיעים ב־repositories של רשימות, אך אינם מעידים שהרשימה נשמרת כיום ב־Hive. אין לכתוב תיעוד גיבוי או מיגרציה לפי שם המשתנה בלבד.
 
-דוגמה בולטת: `WorkspaceBloc` אינו מחזיק הפניה ל־`TabsBloc`. החיבור נעשה דרך callback‏ `onWorkspaceTabsChanged` שנקבע ב־`AppBootstrap` וממופה ל־`TabsBloc.ReplaceAllTabs`. כל העתקת טאב עוברת דרך `OpenedTab.from` (שיבוט אמיתי) כדי למנוע שיתוף controllers בין שולחנות עבודה.
+`UserStateListRepository.mutate` מחיל שינוי על הרשימה הטרייה בתוך פעולת כתיבה אטומית, ושומר גם רשומות שלא פוענחו. כתיבת רשימה שלמה ממצב זיכרון ישן עלולה למחוק תוספת מחלון אחר; `overwrite` מיועד למסלול שבו הדריסה מכוונת, כגון שחזור. כשל קריאה אינו שקול לרשימה ריקה.
 
-## Deep Links — ציר מרכזי
+כל נתיב מקומי מחושב דרך `AppPaths`. מיקום נתוני המשתמש, הספרייה והאינדקס אינו בהכרח זהה. פרטים ב[[שכבת הנתונים|Data-Layer]] וב[[גיבוי|Backup]].
 
-כתובות `otzaria://` הן מנגנון אחיד לפתיחת מסכים, ספרים, כלים ותוספים. הן מגיעות מארבעה מקורות:
+## פתיחת ספר ותקשורת בין רכיבים
 
-1. ארגומנטים של שורת הפקודה (הפעלה חיצונית)
-2. ‏MethodChannel נייטיבי (`ExternalActivationChannel`)
-3. תור מבוסס־קבצים (`ExternalActivationQueue`) — למופע יחיד (single instance)
-4. מתוך האפליקציה עצמה (`handleInternalDeepLink`) — גם קיצורי מקלדת לכלים/תוספים משתמשים בזה
+פתיחת ספר עשויה לערב איתור זהות, טעינת תוכן, כרטיסייה, היסטוריה וניווט. `BookOpenCoordinator` מרכז תיאום כזה; אין לשחזר אותו באופן חלקי בכל כפתור.
 
-כולם עוברים פרסור ב־`ExternalUriRouter` למחלקות `ExternalUriAction` (sealed), ומטופלים ב־`_dispatchExternalUriAction` שב־`MainWindowScreen`.
+חיבור בין BLoC-ים נעשה במקום שבו מורכבים הספקים. לדוגמה, `WorkspaceBloc` מקבל callback להחלפת טאבים, והחיבור ל־`TabsBloc` נעשה ב־`WindowScopeProviders`. כך אפשר לשמור את הלוגיקה של שולחנות העבודה בלי לקשור אותה ל־BuildContext של מסך.
 
-## תמיכת RTL
+כרטיסייה שנפתחת בשולחן או בחלון אחר צריכה מופע תקין של מצב ובקרים. נתוני זהות ושחזור אינם שקולים לשיתוף controller חי בין שני widgets.
 
-האפליקציה קובעת `locale: Locale("he", "IL")` גלובלית — כל העץ RTL כברירת מחדל:
+## ניווט והפעלות חיצוניות
 
-- `RtlTextField` — שדה טקסט עם תיקוני RTL לדסקטופ (חיצים, סמן, בחירה). **אין להשתמש ב־TextField רגיל**.
-- `RtlIcon` — אייקונים כיווניים מתהפכים אוטומטית ב־RTL (מפות מראה ב־`lib/widgets/misc/rtl_icon.dart`).
-- קיצורי מקלדת נבדקים לפי `physicalKey` — עובדים גם בפריסת מקלדת עברית.
+`Screen` מגדיר חמישה יעדי ניווט: ספרייה, איתור, עיון, חיפוש והגדרות. עיון וחיפוש משתמשים באותו עמוד כרטיסיות, והסרגל מתיישר לפי החלונית הפעילה. **כלים** הוא פותח חלונית, והכלי עצמו נפתח ככרטיסייה.
+
+קישורי `otzaria://`, ארגומנטים וקובצי התקנה מגיעים דרך שירותי ההפעלה החיצונית. `ExternalUriRouter` מתרגם כתובת לפעולה, והמסך או המתאם המתאים מבצע אותה. `ExternalActivationService` מרכז את קליטת ההפעלות ומסירתן לחלון, כדי שלא כל חלון ירשום מאזין מערכת עצמאי. פרטי הכתובות נמצאים ב[[קישורי עומק|Deep-Links]].
+
+## מקור משותף להחלטות חוזרות
+
+| נושא | מקום משותף |
+|---|---|
+| ריווח, מידות ורדיוסים | `AppTokens`, טוקני קלט ופריסה |
+| ערכת צבעים | `AppThemeData.createColorScheme` |
+| גופנים ומשקלים | `AppFonts` |
+| קיצורים ומיפוי מקשים | `ShortcutValidator`, ‏`KeyMap` |
+| הודעות קצרות למשתמש | קטלוגי `lib/core/messages/` |
+| תצוגה, העתקה וייצוא של טקסט | `TextDisplayResolver` |
+| חוזה API לתוספים | קטלוג API ו־`spec.json` המחולל ממנו |
+
+## שפה, כיווניות וביצועים
+
+מעטפת הממשק משתמשת ב־`ChromeDirectionality` בהתאם לשפת ההגדרות. תוכן הקריאה מקבל כיוון משלו דרך `ContentDirectionality`. השתמש ב־`RtlTextField` ובמדיניות האייקונים המשותפת, ואל תניח ש־RTL פירושו להפוך כל אייקון או כל טקסט.
+
+עבודת קבצים, פענוח וחישוב כבדים אינם צריכים לעכב את הפריים הראשון. עבודות כלליות נדחות לאחר חשיפת החלון או מופעלות לפי צורך, ומשימות CPU מתאימות מועברות ל־isolate. כללי האתחול והאבחון מופיעים ב־`AGENTS.md` וב[[רצף האתחול|App-Startup]].
 
 ## דפים קשורים
 
-- [[רצף האתחול והפעלת האפליקציה|App-Startup]]
+- [[רצף האתחול|App-Startup]]
 - [[שכבת הנתונים|Data-Layer]]
 - [[טאבים ושולחנות עבודה|Tabs-and-Workspaces]]
+- [[הניווט|Navigation]]
 - [[מערכת העיצוב|Theme-and-Design]]
-- [[רכיבי UI משותפים|UI-Components]]
+- [[רכיבי UI|UI-Components]]
 - [[מדריך פיתוח|Development-Guide]]
+
+## מקורות בקוד
+
+- [ספקי תהליך](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/app_scope/app_scope_providers.dart), [ספקי חלון](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/app_scope/window_scope_providers.dart)
+- [חלונות ותצוגות](https://github.com/Otzaria/otzaria/tree/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/core/windowing), [מדיניות ריבוי תצוגות](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/core/windowing/multiview/multiview_flag.dart)
+- [מסד מצב המשתמש](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/core/user_state/user_state_database.dart), [כתיבת רשימות](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/data/repository/user_state_list_repository.dart)
+- [תיאום פתיחת ספר](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/utils/navigation/book_open_coordinator.dart)
+- [הפעלות חיצוניות](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/app_scope/external_activation_service.dart)
+- [הנחיות פיתוח](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/AGENTS.md)
 
 </div>

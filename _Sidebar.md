@@ -2,65 +2,91 @@
 
 **[[דף הבית|Home]]**
 
-📖 **מדריך למשתמש**
+**התחלה מהירה**
+
 - [[התחלת העבודה|User-Getting-Started]]
+- [[התקנה|User-Installation]]
+- [[ללא אינטרנט|User-Offline]]
+- [[שאלות נפוצות|User-FAQ]]
+- [[פתרון תקלות|User-Troubleshooting]]
+
+**קריאה וחיפוש**
+
 - [[הספרייה|User-Library]]
 - [[קריאת ספר|User-Reading]]
 - [[קריאת PDF|User-PDF]]
 - [[חיפוש|User-Search]]
+- [[חיפוש חכם|User-Smart-Search]]
+- [[אינדוקס|User-Indexing]]
 - [[איתור מקורות|User-Find-Ref]]
-- [[טאבים ושולחנות|User-Tabs-Workspaces]]
+- [[הדפסה וייצוא|User-Printing]]
+- [[קיצורי מקלדת|User-Keyboard-Shortcuts]]
+
+**אישי ותחזוקה**
+
+- [[כרטיסיות ושולחנות|User-Tabs-Workspaces]]
 - [[סימניות והערות|User-Personal]]
 - [[ספרים אישיים|User-Personal-Books]]
-- [[מסדי ספרים אישיים|User-Personal-Databases]]
-- [[הגדרות|User-Settings]]
+- [[מסדים אישיים|User-Personal-Databases]]
 - [[גיבוי ושחזור|User-Backup]]
+- [[הגדרות|User-Settings]]
 - [[עדכונים|User-Updates]]
 - [[תוספים|User-Plugins]]
 - [[כלים|User-Tools]]
-- [[קישורי עומק|User-Deep-Links]]
-- [[פתרון תקלות|User-Troubleshooting]]
+- [[קישורים ישירים|User-Deep-Links]]
 
-🛠️ **למפתחים — יסודות**
+<details>
+<summary><strong>תיעוד למפתחים</strong></summary>
+
+**יסודות**
+
 - [[ארכיטקטורה|Architecture]]
 - [[רצף האתחול|App-Startup]]
-- [[ניווט ומסך ראשי|Navigation]]
+- [[ניווט|Navigation]]
 - [[קישורי עומק|Deep-Links]]
 - [[מדריך פיתוח|Development-Guide]]
-- [[הריפואים של אוצריא|Related-Repos]]
+- [[ריפואים קשורים|Related-Repos]]
 
-**נתונים וספרייה**
+**נתונים**
+
 - [[שכבת הנתונים|Data-Layer]]
 - [[עיון הספרייה|Library-Browser]]
-- [[עדכון הספרייה|Library-Update]]
 - [[ספרים אישיים|Personal-Books]]
 - [[מסדים מצורפים|Attached-Libraries]]
+- [[עדכון הספרייה|Library-Update]]
 
 **קריאה**
+
+- [[פתיחת ספרים|Book-Opening]]
 - [[קורא הטקסט|Text-Book-Reader]]
 - [[מפרשים וקישורים|Commentaries-and-Links]]
-- [[קורא ה-PDF|PDF-Reader]]
-- [[פתיחת ספרים|Book-Opening]]
+- [[קורא PDF|PDF-Reader]]
 - [[הדפסה וייצוא|Printing]]
-- [[טאבים ושולחנות|Tabs-and-Workspaces]]
+- [[כרטיסיות ושולחנות|Tabs-and-Workspaces]]
+- [[תוכן אישי|Personal-Content]]
 
 **חיפוש**
-- [[חיפוש מלא־טקסט|Search]]
+
+- [[חיפוש|Search]]
 - [[אינדוקס|Indexing]]
+- [[חיפוש חכם|Semantic-Search]]
 - [[איתור מקורות|Find-Ref]]
 
-**אישי ומערכת**
-- [[סימניות והערות|Personal-Content]]
+**מערכת**
+
 - [[הגדרות|Settings]]
-- [[גיבוי ושחזור|Backup]]
+- [[גיבוי|Backup]]
+- [[עדכון האפליקציה|App-Update]]
 - [[תוספים|Plugins]]
 - [[פיתוח תוספים|Plugin-Development]]
 - [[כלים|Tools]]
-- [[עדכון האפליקציה|App-Update]]
 
-**עיצוב ו־UI**
+**ממשק**
+
 - [[מערכת העיצוב|Theme-and-Design]]
 - [[רכיבי UI|UI-Components]]
 - [[קיצורי מקלדת|Keyboard-Shortcuts]]
+
+</details>
 
 </div>

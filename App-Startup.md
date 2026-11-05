@@ -2,95 +2,86 @@
 
 # רצף האתחול והפעלת האפליקציה
 
-דף זה מתאר מה קורה מרגע הפעלת אוצריא ועד שהחלון הראשי מוצג — תחום שבו הושקע מאמץ רב בביצועים (הצגה מהירה של החלון).
+דף זה הוא מפת התמצאות למפתח: מה חייב להסתיים לפני המסך הראשון, מה נדחה לאחר חשיפת החלון, ואיך מתואמות פעולות הרקע. הוא מתאר את קוד `dev` שנבדק ב־5.11.2026. למשתמש: [[התחלת העבודה|User-Getting-Started]].
 
-## נקודת הכניסה — `lib/main.dart`
+## נקודת הכניסה
 
-הפונקציה `main(List<String> args)` מבצעת, לפי הסדר:
+`lib/main.dart` מטפל תחילה בפקודות CLI שאינן זקוקות לממשק. בהפעלה רגילה הוא מכין את תזמון האתחול, נתיבי הנתונים, איסוף השגיאות ובקשות הפתיחה החיצוניות, ומפעיל את `_runAppBootstrap`.
 
-1. **פקודות CLI** — `_maybeRunCliCommand` בודק אם זו הרצת שורת־פקודה (למשל `pack-plugin` לאריזת תוסף `.otzplugin`). אם כן — התהליך מסתיים בלי לפתוח חלון.
-2. **אתחול Bindings** — `SentryWidgetsFlutterBinding.ensureInitialized()`.
-3. **סמן דטרמיניסטי** — `EditableText.debugDeterministicCursor = true`, כדי ש־`RtlTextField` ינהל את הבהוב הסמן בעצמו.
-4. **לוגים מוקדמים** — אתחול data root ומטא־דטה של גרסה (`PackageInfo`).
-5. **תור הפעלות חיצוניות** — זיהוי `otzaria://` וקבצי `.otzplugin` בארגומנטים והכנסתם לתור.
-6. **מטפלי שגיאות** — `FlutterError.onError` ו־`PlatformDispatcher.onError`, כולל סינון "רעש" ידוע (שגיאות AXTree ב־Windows, אסרשן `HardwareKeyboard`, באג `_notifyMissingFonts` של pdfrx). בגרסת production השגיאות נכתבות ל־`ErrorLogFile` (‏`logs/errors.txt` בתיקיית הנתונים; נמחק בשדרוג גרסה).
-7. **Sentry** — אתחול אסינכרוני (`unawaited`) שממתין לחשיפת החלון **בלי timeout**: ‏`sentry_init` הוא FFI סינכרוני שעלול לחסום את ה־thread הראשי, ודווקא במחשבים שבהם החשיפה איטית. דיווח רק מגרסה שפורסמה, sampling נמוך, ללא PII.
-8. **`_runAppBootstrap`** — שומר מופע יחיד (single instance, מדולג ב־macOS/iOS), רושם `AppBlocObserver`, מאתחל `windowManager` (החלון נשאר מוסתר!), וקורא `runApp`.
+ב־Windows טעינת ספריית החיפוש מתחילה מראש דרך `SearchEngineLibrary.ensureLoaded`. ההמתנה המחייבת לסיומה נמצאת בסוף אתחול ה־runtime, לפני שהמסך יכול לקרוא לפעולות מנוע סינכרוניות. אין עוד לתאר זאת כקריאת `RustLib.init()` כללית במקביל לכל ההגדרות.
 
-עץ ה־runApp: `SentryWidget` → `RestartWidget` → `AppBootstrap`.
+ב־macOS מתבצע handshake עם ה־runner כדי לקבוע אם ניתן להשתמש בריבוי תצוגות. בלי בעלות חלונות תקינה המערכת נשארת בחלון יחיד. Windows אוכף מופע יחיד ב־runner; ב־Linux קיימת נעילת מופע בגרסת הפצה.
 
-## מסך הפתיחה (Splash) וחשיפת החלון
+## אתחול התהליך לעומת אתחול ה־runtime
 
-- ה־splash הוא **נייטיבי** — חלק מה־runner של כל פלטפורמת דסקטופ. החלון הראשי של Flutter מוסתר עד הקריאה ל־`presentMainWindow()`.
-- `_mainWindowRevealedCompleter` מסנכרן: חימומי מטמון כבדים ממתינים לחשיפת החלון כדי לא להתחרות בטעינת הספר הפעיל על ה־main isolate ועל `seforim.db`.
-- `presentMainWindow()` מבצע cloak נייטיבי, `show`/`focus`, מחיל maximize/fullscreen שנדחו, וסוגר את ה־splash דרך `MethodChannel('otzaria/splash')`.
-- ב־`MainWindowScreen`: אם המסך ההתחלתי הוא "עיון" עם ספר טקסט שעדיין נטען — החשיפה ממתינה ל־`TextBookLoaded`/`TextBookError`. קיים failsafe של 8 שניות.
+| שלב | אחריות |
+|---|---|
+| `_initializeProcessSingletons` | הגדרות, שחזור מסגרת החלון, תעודות, אחסון מצב משתמש ונתיבים ניידים |
+| `_initializeRestartableRuntime` | אימוץ ספרייה במיקום ברירת המחדל, התאוששות מעדכון, פתיחת SQLite, רישום מקורות תוספים ומנוע החיפוש |
+| `AppBootstrap` | הצגת מצב המתנה או שגיאת אתחול, ובניית ה־providers והחלונות לאחר הצלחה |
+| עבודות `_runDeferred…` | פעולות שלא צריכות לעכב את המסך הראשון |
 
-## שלבי האתחול הכבד
+בשלב הראשון, טעינת התעודות רצה במקביל לשרשרת ההגדרות והחלון. הסדר בתוך השרשרת חשוב: גאומטריית החלון נקראת מהגדרות שמורות.
 
-### `_initializeProcessSingletons` (רץ בזמן שה־splash מוצג)
-מריץ במקביל (`Future.wait`):
-- `RustLib.init()` — ‏FFI של מנוע החיפוש (Tantivy).
-- `loadCerts()` — טעינת תעודת NetFree (רשתות מסוננות).
-- `initSettingsAndWindow()` — אתחול `Settings` עם `HiveCache`, שחזור גבולות חלון.
+השם `initHive` נשאר בקוד, אך תפקידו אינו ״פתיחת כל רשימות המשתמש ב־Hive״. הוא מאתחל גם את `UserStateDatabase` ומסדר את סשני החלונות לפני יצירת ה־BLoCs. היסטוריה, סימניות, שולחנות עבודה וסשני חלונות נשענים כיום על `user_state.db`; ההגדרות עדיין משתמשות ב־Hive. ראה [[שכבת הנתונים|Data-Layer]].
 
-לאחר מכן: `initHive()` (פתיחת ה־boxes: ‏tabs, workspaces, history, bookmarks, error_reports_queue), ‏`PortablePaths.migrateIfMoved()` (מצב נייד — שכתוב נתיבים אם התיקייה הועברה), ושירותים דחויים.
+`PortablePaths.migrateIfMoved` חייב לרוץ לפני רכיבים שצורכים את נתיבי הספרייה: בהתקנה ניידת אות הכונן או מיקום התיקייה יכולים להשתנות.
 
-### `_initializeRestartableRuntime`
-- בחלון הראשי בלבד: אימוץ ספרייה שכבר יושבת במיקום ברירת המחדל כשההגדרה אינה מצביעה על ספרייה קיימת (`AppPaths.adoptLibraryAtDefaultPathIfNeeded` — למשל ספרייה שהועתקה ידנית; חייב לרוץ ראשון, כי שאר השלבים קוראים את נתיב ה־DB מההגדרות), שחזור עדכון ספרייה שנקטע באמצע (`_recoverInterruptedLibraryUpdate`) ושחזור גיבוי DB יתום.
-- `SqliteDataProvider.initialize`.
-- אתחול מקורות תוספים + `PluginCrashGuard`.
-- משימות דחויות (`_runDeferredX`, ‏`unawaited`): גיבוי אוטומטי, שחזור חלונות, רישום פרוטוקול, השלמת החלפת עדכון תוכנה שנקטעה (Windows), מסדים מצורפים ועוד. `unawaited` לבדו אינו דוחה — הקוד שעד ה־`await` הראשון רץ מיד, ולכן כל משימה ממתינה בעצמה לחשיפת החלון.
-- **רישום הפרוטוקול** (`otzaria://`, ‏`.otzplugin`) — בחלון הראשי בלבד, אחרי החשיפה ועוד 2 שניות. ב־Windows כתיבות הרג'יסטרי (FFI סינכרוני) רצות ב־`Isolate.run`, כדי שרג'יסטרי איטי (אנטי־וירוס, פרופיל נודד) לא יקפיא את ה־UI.
+## התאוששות לפני פתיחת הספרייה
 
-השלב הזה ניתן להרצה חוזרת — זה מה שמאפשר "restart" של ה־runtime דרך `RestartWidget` בלי לסגור את התהליך.
+לפני אתחול `SqliteDataProvider`:
 
-### `_runDeferredCacheWarmups`
-ממתין לחשיפת החלון (timeout ‏15 שניות) ורק אז מחמם מטמונים: `DictionaryLookupRepository`, ‏`BooksCache`, ‏`AcronymsCache`, ‏`GenerationCache`, גופני מערכת, `ReferenceBooksCache`, ספרי HebrewBooks מקומיים.
+1. מאמצים ספרייה תקינה במיקום ברירת המחדל אם ההגדרה הנוכחית אינה מצביעה לספרייה זמינה.
+2. בודקים עדכון ספרייה שנקטע.
+3. מטפלים בגיבוי מסד יתום.
 
-## `AppBootstrap` — בניית עץ ה־Providers
+אין להפוך את הסדר בלי לבדוק את מסלול ההתאוששות: הוא קובע איזה קובץ הוא הספרייה התקינה. חלק מהאימות הכבד נדחה ומיוצג באמצעות `startupRecoveryVerified`; בדיקת ״ספרייה ריקה״ אינה סיבה ליצור או לדרוס מסד קיים.
 
-`AppBootstrap` (StatefulWidget) מציג `SplashApp` עד שהאתחול הסתיים (ובמקרה שגיאה — מסך שגיאה RTL). כשמוכן, נבנה:
+## מסך ההמתנה וחשיפת החלון
 
-- **`MultiRepositoryProvider`** — ‏`FocusRepository`, ‏`SettingsRepository`.
-- **`MultiBlocProvider`** — כל ה־BLoCs הראשיים. שימו לב: `LibraryBloc` נרשם **בלי** `LoadLibrary` — הטעינה נדחית ל־`MainWindowScreen` כדי לא לחנוק את טעינת הספר הפעיל.
+במערכות שולחן העבודה ה־runner מציג splash והחלון הראשי נשאר מוסתר עד `presentMainWindow`. גודל החלון וסגנון מסגרתו מוכנים מוקדם, כדי שהחשיפה לא תציג תחילה חלון בגודל או בקנה מידה שגויים.
 
-## `lib/app.dart` — ‏`App`
+`_mainWindowRevealedCompleter` הוא שער התיאום לעבודות הדחויות. `MainWindowScreen` מתאם גם טעינת הספר הפעיל; קיימת הגנה מפני המתנה אינסופית במסלול החשיפה.
 
-עוטף את `MaterialApp` ב־`BlocBuilder<SettingsBloc>` שנבנה מחדש רק על שינויי צבע ראשי / מצב כהה / תפריט קומפקטי. מגדיר:
+**`unawaited` אינו דחייה בפני עצמו.** הקוד עד ה־`await` הראשון עדיין רץ מיד. כל משימה כבדה צריכה להמתין לשער המתאים לפני פעולות סינכרוניות.
 
-- `navigatorKey` גלובלי (מ־`ui_snack.dart`) — משמש את `UiSnack`.
-- ‏locale קבוע `he_IL` עם לוקליזציות Global — זה מה שקובע RTL גלובלי.
-- ערכות נושא מ־`AppThemeData.light/dark`.
-- בדסקטופ — עטיפה ב־`VirtualWindowFrame` (שורת כותרת מותאמת).
-- `home: MainWindowScreen`.
+## תהליך אחד, מצבים נפרדים לכל חלון
 
-## סדר העלייה: עדכון תוכנה ← עדכון ספרייה ← אינדוקס
+`AppBootstrap` בונה `AppScopeProviders`, ולאחריו `MultiViewHost` והיקפי החלונות. חלון ראשי משתמש ב־`WindowScopeProviders`; תצוגות נוספות נבנות דרך `ViewWindowScope`.
 
-`MainWindowScreen._runStartupSequence`, עם פונקציות העזר ב־`lib/navigation/view/startup_work_gate.dart`:
+כל חלון מקבל מפתחות ניווט והודעות דרך `AppWindowKeys` והיקף חלון משלו. אין להשתמש במפתח Navigator גלובלי כאילו כל החלונות הם אותו מסך. עבודות השייכות לתהליך, כגון עדכון או רישום פרוטוקול, אינן אמורות לרוץ מחדש לכל חלון.
 
-1. **`runStartupUpdatesBeforeIndexing`** — כשבדיקת עדכון הספרייה אינה אמורה לרוץ (סנכרון אוטומטי או "עדכוני תוכנה וספרים" כבויים, מצב לא מקוון, חלון משני, אין ספרייה, או שלפי תדירות הבדיקה עוד לא הגיע זמנה) — חוזרים מיד והאינדוקס מתחיל. אחרת: ממתינים לסיום הסיור המודרך ולתוצאת בדיקת התוכנה של העלייה (`initialSoftwareUpdateAvailable`). **כשיש גרסת תוכנה חדשה לא מעדכנים ספרייה בעלייה** — הגרסה עשויה לשנות את סכמת הספרייה או את מנגנון העדכון שלה.
-2. **עדכון הספרייה** — `_runStartupLibraryUpdate` ממתין לסיום העדכון (`libraryUpdateSettledForIndexing`; בחירת הורדה מלאה שממתינה לאישור נחשבת מסתיימת) **וגם** לריענון הספרייה שאחריו (`StartupRefreshWait`).
-3. **אינדוקס** — רק אז מתקבלת החלטת האינדוקס, כך שמאנדקסים פעם אחת תוכן עדכני. כשנדרש אינדוקס מלא (למשל אחרי שינוי גרסת אינדקס) מדלגים על האינדוקס החלקי של הספרים שהעדכון שינה.
+`App` בונה את `MaterialApp`, התמה, מעטפת החלון ו־`MainWindowScreen`. כיוון האפליקציה הבסיסי הוא RTL; שפת ההגדרות וכיווניות אזורים מתורגמים מנוהלות בשכבה ייעודית.
 
-**בזמן סיור מודרך** הסדר הפוך: האינדוקס רץ מיד (כדי שהחיפוש בסיור יעבוד), העבודות הדחויות מוחזקות (`holdDeferredWork`), והעדכונים רצים אחרי שהאינדוקס הסתיים.
+## העבודות הדחויות
 
-## שערי Startup — ‏`StartupWorkGate`
+העבודות כוללות גיבוי אוטומטי, רישום קישורי `otzaria://`, שחזור חלונות, בדיקת קריסות, מסדים מצורפים, חימום מטמונים, הכנת WebView ומנגנוני עדכון.
 
-מתאם שמונע הרצת עבודות רקע כבדות (סנכרון קבצים) עד שמתקיימים כל התנאים: הספרייה נטענה, התקבלה החלטת אינדוקס, האינדוקס (כולל אצוות האינדוקס של העלייה) אינו רץ, והעבודה אינה מוחזקת. `consumeStartPermission()` מחזיר `true` פעם אחת בלבד.
+לא לכל משימה מתאים אותו timeout. עבודה סינכרונית שעלולה לתקוע את התצוגה לפני החשיפה חייבת לשמור על שער החשיפה גם במחשב איטי. לדוגמה, אתחול Sentry ורישום פרוטוקול ממתינים לחשיפה לפי התנאים בקוד; אין להוסיף timeout גורף לכל המשימות.
 
-החלטת האינדוקס עצמה היא פונקציה טהורה — `decideStartupIndexing` ב־`lib/navigation/startup_indexing_decision.dart`, שמחזירה אחת מ: `autoReindexThenStart` / `promptManualReindex` / `startIndexing` / `checkIndexStatus`.
+כשל במשימה שאינה חיונית להפעלה נרשם באופן לא קטלני. אין להפוך כשל בגיבוי או בבדיקת רשת לסיבה לסגור את האפליקציה.
 
-## ניהול חלון
+## עדכונים, אינדוקס וסריקת קבצים
 
-- **`WindowPersistence`** — שמירה ושחזור של גבולות החלון עם debounce; `splashMode` מונע שמירת גודל ה־splash בטעות; maximize/fullscreen נדחים עד לחשיפה.
-- **`AppWindowListener`** — האזנה לאירועי חלון.
-- **`FocusRepository`** — שחזור פוקוס אחרי אירועי חלון (maximize/fullscreen/resize) במודל שתי שכבות: שכבת מסך ושכבת דיאלוג (stack).
+`runStartupIndexingSequence` מרכז את הסדר:
 
-## דפים קשורים
+- בריצה רגילה: בדיקות העדכון המתאימות, ולאחר מכן החלטת האינדוקס.
+- בזמן סיור מודרך: האינדוקס הדרוש לסיור קודם, ואז העדכונים.
+- אם נמצא עדכון תוכנה, אין להחיל אוטומטית עדכון ספרייה במסלול העלייה הזה.
+- `StartupRefreshWait` מתאם את ההמתנה לרענון הספרייה.
+- `StartupWorkGate` משחרר סריקות רקע לאחר טעינת הספרייה, החלטת האינדוקס וסיום העבודות שחוסמות אותן.
 
-- [[ארכיטקטורה|Architecture]]
-- [[הניווט והמסך הראשי|Navigation]]
-- [[אינדוקס|Indexing]]
+החלטת האינדוקס נמצאת ב־`decideStartupIndexing`. אין לשכפל את ההחלטה במסכים שונים; אחרת אפשר להפעיל אינדוקס כפול או לסרוק ספרייה בזמן שהיא מוחלפת.
+
+## כשמשנים את מסלול העלייה
+
+קרא קודם את הוראות האתחול ב־`AGENTS.md`. בדוק עלייה עם ספר פתוח, ספרייה חסרה, מצב לא מקוון וחלונות משוחזרים. לשינוי בתזמון, בדוק את בדיקות האתחול הרלוונטיות ב־`test/core` וב־`test/navigation` ואת `StartupTimeline`; זמן ריצה במחשב אחד אינו הוכחה שאין חסימת UI במחשבים אחרים.
+
+## מקורות ודפים קשורים
+
+- [main.dart](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/main.dart) · [app.dart](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/app.dart)
+- [שערי עבודת העלייה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/navigation/view/startup_work_gate.dart) · [החלטת אינדוקס](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/navigation/startup_indexing_decision.dart)
+- [הנחיות הפרויקט](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/AGENTS.md)
+- [[ארכיטקטורה|Architecture]] · [[ניווט|Navigation]] · [[עדכון הספרייה|Library-Update]] · [[אינדוקס|Indexing]]
 
 </div>

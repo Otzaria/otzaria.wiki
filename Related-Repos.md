@@ -2,57 +2,96 @@
 
 # הריפואים של אוצריא
 
-מערכת אוצריא בנויה מכמה ריפואים נפרדים — האפליקציה עצמה, צינור בניית מסד הספרים, חבילות עזר וכלי CI לתוספים. דף זה ממפה מי עושה מה ואיך הם מתחברים.
+אוצריא נשענת על מאגר האפליקציה, מאגר הספרייה, חבילות ושירותי הפצה. דף זה ממפה את הקשרים החשובים למפתח לפי `pubspec.yaml` ותיעוד המערכת בענף `dev`; הוא אינו רשימה מלאה של כל מאגר בארגון.
 
-```
-SeforimLibrary (Kotlin)                 otzaria-plugin-validator (GitHub Action)
-  מייצר seforim.db + patch-vX-vY           מאמת ומפרסם תוספים לחנות
-        │                                        │
-        ▼                                        ▼
-otzaria_library_updater (Dart)            חנות התוספים (otzaria.org)
-  צורך את ההפצות, מחיל דלתא                       │
-        │                                        │
-        ▼                                        ▼
-      אוצריא (Flutter) ◄── otzaria_search_engine (Rust/tantivy)
-```
+## מפת אחריות
 
-## [Otzaria/otzaria](https://github.com/Otzaria/otzaria) — האפליקציה
+| פרויקט | מה הוא מספק | היכן הוא מתחבר לאפליקציה |
+|---|---|---|
+| [Otzaria/otzaria](https://github.com/Otzaria/otzaria) | יישום Flutter, ממשק משתמש, אחסון ואינטגרציות | המאגר הראשי וה־Wiki הזה |
+| [Otzaria/SeforimLibrary](https://github.com/Otzaria/SeforimLibrary) | מסד הספרייה ונכסי הפצת הספרייה | הורדה ראשונית, עדכונים וחבילות הכוללות נתונים |
+| [Otzaria/otzaria_library_updater](https://github.com/Otzaria/otzaria_library_updater) | חבילת `seforim_library_updater` | `lib/library_update/` |
+| [Otzaria/otzaria_search_engine](https://github.com/Otzaria/otzaria_search_engine) | מנוע חיפוש Rust עם ממשק Dart | `search/`, ‏`indexing/` ותשתיות החיפוש הנוספות |
+| [Otzaria/otzaria_icons](https://github.com/Otzaria/otzaria_icons) | אייקונים ייעודיים לאוצריא | ממשק האפליקציה ומיפוי אייקונים לתוספים |
+| [palmoni5/otzaria-ashurit](https://github.com/palmoni5/otzaria-ashurit) | חבילת גופן ונכסים לתיקון קוראים | `otzaria_ashurit` ב־pubspec |
+| [Otzaria/otzaria-plugin-validator](https://github.com/Otzaria/otzaria-plugin-validator) | אימות ואריזת תוספים ב־CI | מסלול הפיתוח וההפצה של `.otzplugin` |
+| [Otzaria/Otzaria_Website](https://github.com/Otzaria/Otzaria_Website) | מסלול החנות באתר [otzaria.org](https://otzaria.org) | פרסום והתקנת תוספים וחוזה ה־SDK |
 
-אפליקציית הספרייה התורנית עצמה — Flutter/Dart, רב־פלטפורמית (Windows‏, Linux‏, Android‏, iOS‏, macOS). כל שאר הוויקי הזה מתעד אותה.
+## הספרייה ועדכוניה
 
-## [Otzaria/SeforimLibrary](https://github.com/Otzaria/SeforimLibrary) — בניית מסד הספרים
+`SeforimLibrary` הוא היצרן של `seforim.db` ושל נכסי ההפצה המשויכים לגרסת ספרייה. מספר הספרים והנכסים עשוי להשתנות בין גרסאות; אין לקודד מספר קבוע בממשק או להניח שכל release מכיל אותו סט קבצים.
 
-צינור Kotlin שמייצר את `seforim.db` (מסד SQLite עם ~7000 ספרים) ומפרסם אותו ב־GitHub Releases. מגרסה 7 ואילך כל release כולל גם **קובצי דלתא** (`patch-vX-vY.db.zst`) שמאפשרים [[עדכון ספרייה|Library-Update]] מהיר בלי להוריד את כל המסד. הריפו הוא **היצרן** של פורמט ההפצה — כולל `LogicalContentHasher` שמחשב טביעת־אצבע לוגית לאימות תוצאת ההטלאה.
+`seforim_library_updater` הוא לקוח Dart נפרד שאוצריא צורכת מתלות Git נעוצה. האפליקציה מחברת אליו גילוי גרסאות, הורדה, אימות והחלת עדכון, ומנהלת סביבו את מצב הקוראים והאינדקסים. הגרסה המדויקת של החבילה וה־ref נמצאים ב־`pubspec.yaml` וב־`pubspec.lock`.
 
-## [Otzaria/otzaria_library_updater](https://github.com/Otzaria/otzaria_library_updater) — לקוח עדכוני הספרייה
+עדכון דלתא תלוי בהתאמה בין מסד המקור, patch ומסד היעד. שינוי בפורמט או בכללי האימות דורש תיאום בין היצרן ללקוח; שינוי UI לבדו אינו מספיק. פירוט ב[[עדכון הספרייה|Library-Update]].
 
-חבילת Dart טהורה (`seforim_library_updater`, ללא תלות ב־Flutter) שהיא **הצרכן** של הפצות SeforimLibrary:
+תשתית ההפצה משתמשת גם באינדקסים מוכנים. תהליכי ה־CI של אוצריא ו־SeforimLibrary מתאמים את בנייתם לפי סכמת מנוע החיפוש; אינדקס אינו קובץ שאפשר להעביר בין כל גרסאות המנוע בלי בדיקת התאמה.
 
-- מגלה גרסאות ב־GitHub Releases ובוחרת מסלול עדכון — patch דלתא ישיר או הורדת DB מלא.
-- מורידה ומאמתת קובצי `patch-vX-vY.db.zst`, מחילה אותם **אטומית** על ה־DB המקומי.
-- מאמתת שה־hash הלוגי של התוצאה זהה למה שה־Kotlin ייצר — `LogicalContentHasher` ו־`PatchApplier` הם תרגום ישיר של לוגיקת ה־Kotlin וחייבים להסכים איתה בית־בית.
-- חילוץ zstd מוזרק על־ידי הצרכן, כדי שהחבילה תישאר אגנוסטית לפלטפורמה.
+## מנוע החיפוש ונכסים נייטיביים
 
-אוצריא צורכת את החבילה כתלות git ב־`pubspec.yaml`. פירוט הזרימה באפליקציה: [[עדכון הספרייה|Library-Update]].
+`otzaria_search_engine` מופץ כחבילה ב־[pub.dev](https://pub.dev/packages/otzaria_search_engine). הליבה מבוססת Rust ו־Tantivy ומחוברת ל־Dart. הקוד, ה־bindings והבינארי הנייטיבי צריכים להיות תואמים.
 
-## otzaria_search_engine — מנוע החיפוש
+באפליקציה הנוכחית נכסים נייטיביים נפתרים באמצעות build hooks: הורדת בינארי מתאים או בנייה ממקור כשאין בינארי עבור אותה גרסה. לפיכך שדרוג החבילה עשוי להשפיע גם על סביבת הבנייה, הבדיקות ותאימות האינדקס. אל תסתפק בכך ש־`flutter pub get` הצליח.
 
-מנוע החיפוש המלא־טקסט — Rust על בסיס [tantivy](https://github.com/quickwit-oss/tantivy), חשוף ל־Dart דרך `flutter_rust_bridge`. מופץ כחבילה ב־[pub.dev](https://pub.dev/packages/otzaria_search_engine); קוד המקור ב־[Otzaria/otzaria_search_engine](https://github.com/Otzaria/otzaria_search_engine). פירוט: [[חיפוש מלא־טקסט|Search]] ו־[[אינדוקס|Indexing]].
+חבילת `opentype_shaper` היא תלות נפרדת לצורך עיצוב טקסט בייצוא. רשימת הגרסאות המלאה נמצאת ב־pubspec; אין צורך לשכפל כאן את כל חבילות pub.dev.
 
-## [Otzaria/otzaria-plugin-validator](https://github.com/Otzaria/otzaria-plugin-validator) — אימות ופרסום תוספים
+## תוספים: שלושה צרכנים של חוזה אחד
 
-GitHub Action למפתחי [[תוספים|Plugins]] שמכסה את כל מסלול ההפצה של תוסף:
+המארח באפליקציה, הוולידטור ב־CI ואתר החנות צריכים להסכים על המתודות, הרשאות ודרישות גרסה. מקור הנתונים המשותף הוא `docs/plugin-sdk/spec.json`, המחולל מקוד האפליקציה.
 
-1. **מאמת** — אותן בדיקות שרצות בעת אריזה (`pack-plugin`) ובהעלאה לחנות: מבנה מניפסט, הרשאות, שימוש ב־API.
-2. **בונה** — אורז `.otzplugin` תקני מתיקיית התוסף (מכבד `.otzignore` ותיקיות פיתוח).
-3. **מפרסם לחנות** — דוחף גרסה חדשה ל־[otzaria.org](https://otzaria.org) אוטומטית כשמוגדרים Secrets (ולעולם לא באירוע `pull_request`).
+| מקום | עותק או פקודת סנכרון |
+|---|---|
+| האפליקציה | `dart run tool/plugins/generate_plugin_spec.dart` |
+| `otzaria-plugin-validator` | `src/spec.json`, מתעדכן באמצעות `npm run sync:spec` |
+| `Otzaria_Website` | `src/lib/pluginSdkSpec.js`, מתעדכן באמצעות `npm run sync:plugin-spec` |
 
-כתוב ב־Node ללא תלויות. רשימת ה־APIים, ההרשאות והאירועים נמשכת **בזמן אמת** מ־[`docs/plugin-sdk/API_REFERENCE.md`](https://github.com/Otzaria/otzaria/blob/dev/docs/plugin-sdk/API_REFERENCE.md) שבריפו הראשי (ענף `dev`), עם fallback מובנה לנפילת רשת — כך שהוא תמיד מסונכרן עם החוזה בפועל.
+יש לדחוף את שינוי המפרט למאגר אוצריא לפני שרענון הצרכנים מושך אותו. לכלי ה־JS יש עותק מצורף, ואחזור מהרשת יכול להרחיב את המשטח המוכר; אין עוד תלות בפרסור טבלאות Markdown כדי לדעת מהו API תקף.
+
+המפרט מעביר נתונים וכללים מסוימים. שינוי באלגוריתם, למשל בדרך הנרמול של מפתח הגדרה חסום, עשוי לדרוש שינוי קוד גם בוולידטור ובאתר. כללי רשת מסוימים נשארים מחוץ למפרט. סדר העבודה המלא מופיע ב־[SPEC.md](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/docs/plugin-sdk/SPEC.md).
+
+## Fork-ים שנצרכים במפורש
+
+המאגר משתמש בגרסאות נעוצות של כמה חבילות מתוחזקות. יש לבדוק את ההערות ב־pubspec לפני החלפתן בחבילה הרשמית.
+
+| מאגר | תחום |
+|---|---|
+| [Otzaria/pdfrx](https://github.com/Otzaria/pdfrx) | צפייה ב־PDF |
+| [Otzaria/flutter_inappwebview](https://github.com/Otzaria/flutter_inappwebview) | WebView ותוספים, עם רכיבי פלטפורמה תואמים |
+| [Otzaria/window_manager](https://github.com/Otzaria/window_manager) | חלונות שולחן עבודה |
+| [Otzaria/flutter_local_notifications](https://github.com/Otzaria/flutter_local_notifications) | התאמות התראות ב־Windows |
+| [Otzaria/sentry-dart](https://github.com/Otzaria/sentry-dart) | דיווח ואבחון, כולל אתחול נייטיבי |
+| [Otzaria/dart_pdf](https://github.com/Otzaria/dart_pdf) | חבילת `printing` והדפסה |
+| [Otzaria/flutter_widget_from_html](https://github.com/Otzaria/flutter_widget_from_html) | רינדור HTML |
+
+ה־ref הנעוץ, והסיבה לכל override, מתועדים ליד התלות. אין לראות ברשימה הזאת המלצה להשתמש תמיד בגרסה האחרונה של כל fork; האפליקציה נבדקת עם שילוב גרסאות מסוים.
+
+## חבילות בתוך המאגר הראשי
+
+`packages/otzaria_context_menu` מחזיקה תשתית תפריטים. `packages/otzaria_report_contract` מחזיקה חוזה דיווחים משותף. אלה חבילות מקומיות בתוך מאגר האפליקציה, וה־CI מריץ להן בדיקות נפרדות. שינוי בהן צריך להתחשב בצרכנים שלהן, גם כאשר הקובץ לא נמצא תחת `lib/`.
+
+## היכן לתקן בעיה
+
+| הבעיה | נקודת התחלה |
+|---|---|
+| התנהגות מסך, פתיחת ספר או שמירת נתוני משתמש | מאגר האפליקציה |
+| תוכן ספרייה או יצירת מסד ההפצה | מאגר הספרייה, או מסלול דיווח טעות מתוך התוכנה |
+| תוצאת מנוע או מבנה אינדקס | האפליקציה ומנוע החיפוש, לפי מקום הכשל |
+| API תוסף נדחה למרות שהמארח מכיר אותו | מפרט SDK ועותקי הוולידטור/חנות |
+| כשל נייטיבי של PDF, WebView או חלון | האפליקציה והתלות הנעוצה המתאימה |
 
 ## דפים קשורים
 
-- [[עדכון הספרייה|Library-Update]] — איך האפליקציה משתמשת ב־updater
-- [[חיפוש מלא־טקסט|Search]] — איך האפליקציה משתמשת במנוע החיפוש
-- [[מערכת התוספים|Plugins]] — פורמט `.otzplugin`, מניפסט והרשאות
+- [[מדריך פיתוח|Development-Guide]]
+- [[עדכון הספרייה|Library-Update]]
+- [[חיפוש|Search]] ו[[אינדוקס|Indexing]]
+- [[מערכת התוספים|Plugins]] ו[[פיתוח תוספים|Plugin-Development]]
+
+## מקורות בקוד
+
+- [תלויות ו־fork-ים](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/pubspec.yaml), [גרסאות פתורות](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/pubspec.lock)
+- [חוזה SDK וסנכרון](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/docs/plugin-sdk/SPEC.md)
+- [תיאום סכמת אינדקס הספרייה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/.github/workflows/library_index_schema_trigger.yml)
+- [צינור ההפצה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/.github/workflows/build-and-announce.yml)
+- [חבילות מקומיות](https://github.com/Otzaria/otzaria/tree/f4085b9efa12dbf6800c8641b0c5d52342a192ee/packages)
 
 </div>

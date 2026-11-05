@@ -2,71 +2,129 @@
 
 # מערכת התוספים
 
-דף זה מתעד את **הצד של אוצריא** — הגשר, האכיפה וה־runtime. למי שרוצה **לכתוב** תוסף: [[פיתוח תוספים|Plugin-Development]].
+דף מפתחים זה מתאר את צד אוצריא בענף `dev`: טעינה, גשר, הרשאות, אחסון ומחזור חיים. לכתיבת תוסף, התחל ב[[פיתוח תוספים|Plugin-Development]]; להתקנה וניהול, פתח את [[מדריך המשתמש|User-Plugins]].
 
-`lib/plugins/` — תוספים הם אפליקציות web (‏HTML/JS) שרצות ב־WebView ומדברות עם אוצריא דרך גשר RPC. עקרון האבטחה המרכזי: **כתיבה לדיסק מגודרת בהסכמת משתמש מפורשת** (בחירת תיקייה/קובץ), לא בהרשאת manifest בלבד.
+תוסף עם ממשק הוא יישום HTML/CSS/JavaScript בתוך WebView. המארח מזריק `window.Otzaria`, והקוד פונה לשירותי אוצריא דרך RPC. יש גם תוספים ללא ממשק ותרומות דקלרטיביות שהמארח מבצע ללא הרצת JavaScript.
 
-## מבנה תוסף
+## המניפסט וההתקנה
 
-- **`PluginManifest`** — ‏`id`, ‏`name` (עד 14 תווים), ‏`version`, ‏`entrypoint`, ‏`backgroundEntrypoint` (ריצת רקע), אייקון, טווח גרסאות אפליקציה, **`permissions[]`**, רשת (`networkEnabled` + ‏allowlist), הגדרות לשונית כלים, `publishedDataTypes`, ‏`databaseSources`.
-- **`InstalledPlugin`** — רשומת ההתקנה: ‏enabled, ‏pinned (גם ל־nav rail), הרשאות שניתנו בפועל, סוג מקור (‏packaged / development / localhost_dev), סדר משתמש.
-- אריזה: קובץ `.otzplugin`‏ (ZIP). אפשר לארוז גם מה־CLI:‏ `otzaria pack-plugin`.
+`PluginManifest` מפרש `manifest.json`; `InstalledPlugin` מוסיף מצב התקנה, החלטות הרשאה, הפעלה, הצמדה, סדר ומקור. חשוב להבחין בין שם שדה Dart לבין מבנה JSON שהתוסף צריך לספק:
 
-## הגשר — `PluginBridgeAdapter`
-
-`bridge/plugin_bridge_adapter.dart` (~2150 שורות) מממש את כל תחומי ה־RPC:
-
-| תחום | פעולות עיקריות |
+| נושא | במניפסט |
 |---|---|
-| `app` | מידע, ‏theme (‏payload מלא של ColorScheme — נבנה מאותו `createColorScheme` של האפליקציה), ‏locale, פתיחת URL |
-| `library` | חיפוש ספרים, מטא־דטה ופרטי "אודות הספר" (`getBookDetails`), תוכן ספר (chunks של עד 5000 תווים עם מטמון LRU), ‏TOC, עץ הספרייה (`getTree`, אפשר לסנן לפי סוגי ספרים), הקובץ שמאחורי ספר מבוסס־קובץ (`openBookFile` — כתיבה לספר אישי בלבד) |
-| `search` | חיפוש מלא־טקסט |
-| `reader` | פתיחת ספר / פתיחה לפי מראה מקום (`openBookAtRef` — עם מנוע find_ref), מצב נוכחי, בחירה, פריטי תפריט הקשר, הדגשות |
-| `navigation` | מעבר מסכים |
-| `notes` | קריאה/כתיבה של הערות אישיות |
-| `ui` | הודעות, אישורים, **בחירת תיקייה** (רושמת תיקייה מאושרת) |
-| `fs` | חילוץ ZIP, מחיקת קובץ או תיקייה, העברה/שינוי שם (`moveEntry`, לא דורס יעד קיים) — רק בתיקיות מאושרות, עם קנוניזציה נגד traversal; **קבצים אישיים** — בחירת קובץ, קריאת טקסט (עד 10MB), הגשת קובץ דרך שרת מקומי; **תיקיות משתמש קבועות** — `pickUserFolder`/`listUserFolder`/`openFolderFile`/`revokeFolder` |
-| `storage` | ‏KV פר־תוסף |
-| `settings` | קריאת הגדרות לפי allowlist מפורש (בלי סיסמאות/נתיבים/סודות) |
-| `database` | שאילתות read-only דקלרטיביות |
-| `network` | ‏`fetchStream`/`download` דרך צד ה־Flutter (עוקף CORS) עם allowlist |
-| נוספים | לוח שנה, ביוגרפיות (`tools.biographies`), נתונים מפורסמים בין תוספים, היסטוריה, התראות, קיצורי דרך, התקנת תוספים |
+| מזהה וגרסה | `id`, `version`, `schemaVersion` |
+| שם ותאימות | `name`, `minAppVersion`, `maxAppVersion`, `sdkVersion` |
+| קובץ כניסה | `entrypoint` |
+| תוסף ללא ממשק | `headless` |
+| הרשאות מבוקשות | `permissions` |
+| רשת | `network.enabled`, `network.allowlist` |
+| דף הכלי | `contributes.toolTab` |
+| קובץ רקע חלופי | `contributes.background.entrypoint` |
+| תרומות שמוגדרות מראש | `contributes.startup` |
 
-## אכיפה — `PluginBridgeHandler`
+אריזה מופצת היא ZIP עם סיומת `.otzplugin`. המקורות הנוספים הם תיקיית פיתוח (`development`) ושרת פיתוח מקומי (`localhost_dev`).
 
-- **Rate limiting** — ‏token bucket‏ (50 טוקנים); `getBookContent` פטור.
-- **מיפוי הרשאות** — כל domain/action ממופה למחרוזת הרשאה (`library.content.read`, ‏`fs.user_files.read`, ‏`network.access`...).
-- ‏timeout ברירת מחדל 30 שניות; קודי שגיאה אחידים.
-- **רשת** — URL חייב להופיע גם ב־allowlist של התוסף וגם ברשימת ההיתר הרשמית (`plugin_network_allowlist.txt` בענף `dev`), שנמשכת בזמן ריצה. `PluginNetworkAccessResolver` מנסה את raw.githubusercontent, אחריו את Contents API של GitHub, ורק אז את הרשימה המקומפלת. תשובת 200 עם HTML (דף חסימה של מסנן תוכן) נחשבת כשל ולא רשימה ריקה.
-- **גישה קבועה לתיקייה** (`fs.pickUserFolder`) — אחרי בורר המערכת אוצריא מציגה דיאלוג הסכמה משלה ("גישה קבועה לתיקייה"), שתוסף אינו יכול לדלג עליו. האישורים נשמרים ב־`_internal/user_folder_grants` (לא נגיש ל־`storage.*`), נקראים מחדש בכל בדיקה, ונחשבים מאושרים גם לפעולות הקבצים שמגודרות ב־`ui.pickFolder`. ביטול מקטע "תיקיות עם גישה קבועה" במסך הגדרות התוסף חל מיד, גם על תוסף שרץ.
+`PluginInstallerService` מפריד בין הכנה — חילוץ ואימות — לבין השלמת ההתקנה. אין לחשוף תוסף שהותקן חלקית. ההתקנות וההרשאות נשמרות באמצעות `PluginRegistryRepository` במסד `plugins_host.db`; קובצי התוסף נמצאים תחת נתיבי התוספים של `AppPaths`.
 
-## שרת הקבצים המקומי — `PluginFileServer`
+בעדכון נשמרות החלטות הרשאה קודמות. `resolvePluginInstallDecision` יכול לוותר על דיאלוג בעדכון רגיל שיזם המשתמש בממשק אוצריא, כשאין הרשאות חדשות או הרשאות שהמשתמש ביטל. הפעלה חיצונית או בקשת התקנה מתוסף מחייבות החלטה. אין להסיק מ־`isUpdate` לבדו שמותר להתקין בלי דיאלוג.
 
-`HttpServer` על ‏127.0.0.1 בפורט אקראי, מגיש **רק** קבצים שנרשמו עם token אקראי 256-bit. תומך ב־HTTP Range (חיוני ל־PDF.js). נועד להגיש PDF גדול בלי להעבירו כ־base64 דרך הגשר. הערה: PDF ב־iframe מובנה לא עובד ב־Android/Linux — תוספים חייבים PDF.js.
+תוספים שנארזו עם האפליקציה נרשמים במסלול ייעודי, לפי רשימת מזהים שנקבעה בבנייה. מסלול זה אינו זהה להתקנה מקובץ: בהרשמה ראשונה הוא יכול להעניק את הרשאות המניפסט, ועדכונים משמרים החלטות משתמש. תוסף מובנה שנמחק אינו מותקן שוב בכל הפעלה. הפרטים נמצאים ב־`docs/bundled_plugins.md`.
 
-## התקנה, פיתוח וחיי ריצה
+## שכבות הגשר
 
-- **`PluginInstallerService`** — התקנה דו־שלבית: ‏prepare (חילוץ ב־isolate, ‏validation) ← ‏finalize (העתקה ל־`plugins/installed/<id>/current`, ‏seed הרשאות — משמר revokes של המשתמש בעדכון).
-- **עדכון בלי דיאלוג** — `resolvePluginInstallDecision` מזהה עדכון שאין בו מה לאשר (אין הרשאה חדשה או שכובתה, אין רשת שאינה זמינה במצב מנותק, לא התקנה ראשונה). מדלגים על הדיאלוג רק כשהבקשה יזומה בממשק של אוצריא עצמה (`isUserInitiated`: צ'יפ "עדכון זמין", כרטיס ניהול התוספים, קובץ מקומי שהמשתמש בחר); קישור `otzaria://` ו־`plugin.requestInstall` תמיד מציגים דיאלוג.
-- **תוספי פיתוח** — טעינה מתיקייה מקומית או מ־localhost, עם מעקב שינויי קבצים ו־reload אוטומטי.
-- **`PluginRuntimeDispatcher`** — ‏singleton שמנהל את ה־WebViews: ‏foreground‏ (לשונית) ורקע (`PluginBackgroundHost`, בהרשאת `app.run_on_startup`; מופע רקע מורם לפי דרישה, כשקורה אירוע שהוצהר ב־`contributes.startup`), השהיה/חידוש לחיסכון משאבים, שידור אירועים (בכפוף להרשאת `events.subscribe:<topic>`), ‏teardown לפני restart.
-- **`ReaderLocationTracker`** — עוקב אחרי מיקום הקריאה הנוכחי ומשדר `reader.current_ref_changed` לתוספים (debounce‏ 150ms).
-- **אחסון** — ‏SQLite‏ `plugins_host.db`: התקנות, הרשאות, ‏KV, נתונים מפורסמים, לוגים.
-- **חיבור למערכת ההפעלה** — `PluginProtocolRegistrationService`: רישום פרוטוקול `otzaria://` ושיוך סיומת `.otzplugin`‏ (Windows: ‏`win32_registry` תחת `HKCU\Software\Classes`, ב־`Isolate.run` אחרי חשיפת החלון; ‏Linux: ‏desktop entry + ‏MIME). במצב נייד לא נרשם דבר. קישורי חנות: `otzaria://plugin/install?url=...`.
+| רכיב | תפקיד |
+|---|---|
+| `plugin_api_catalog.dart` | רשימת המתודות ומיפוי ההרשאות שהמארח מכיר |
+| `PluginBridgeHandler` | קבלת RPC, אימות מקור הקריאה, הרשאה, הגבלת קצב וזמן, החזרת שגיאות |
+| `PluginBridgeAdapter` | מימוש פעולות המארח והפניה לשירותי התחום |
+| `PluginRuntimeDispatcher` | איתור מופעים, מסירת אירועים, פעילות והשהיה |
+| שירותי `database`, `fs`, `network` | מדיניות מפורטת לכל משאב |
 
-## גישת DB לתוספים — `PluginDatabaseService`
+ה־handler מזריק סוד גשר למסגרת הראשית ודורש אותו בכל RPC; מסגרת משובצת של תוכן צד שלישי אינה מקבלת אוטומטית את גישת התוסף. יש מגבלת קצב ו־timeout כללי; פעולות שמנהלות בעצמן משימה ממושכת או ממתינות לבחירת משתמש מוחרגות לפי רשימה מפורשת. `library.getBookContent` מוחרג מהגבלת הקצב כדי שקריאת תוכן במקטעים לא תיעצר באמצע.
 
-שאילתות **דקלרטיביות** (JSON: ‏from/joins/select/where/orderBy/limit) שמקומפלות ל־SQL פרמטרי, עם policy מלא של טבלאות/עמודות/joins מותרים, ‏read-only, ומטמון תוצאות קצר.
+בין תחומי ה־API: פרטי האפליקציה וערכת הנושא, ספרייה ותוכן, חיפוש, פתיחת ספר ופעולות קורא, סימניות ושולחנות עבודה, הערות, לוח שנה, ביוגרפיות, קבצים, נתונים פרטיים ורשת. החתימות, הגבולות וההרשאות המדויקות מתועדים ב־[API_REFERENCE](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/docs/plugin-sdk/API_REFERENCE.md); אין להעתיק רשימת מתודות חלקית ולהפוך אותה לחוזה נוסף.
 
-## ולידציה ב־CI
+## הרשאות וקבצים
 
-קיים ריפו נפרד — Otzaria Plugin Validator — ‏GitHub Action שבודק תוספים (מניפסט, מבנה, מגבלות) לפני קבלתם לחנות.
+הרשאה מוכרזת והרשאה שהוענקה בפועל הן שני דברים שונים. גם אחרי ההתקנה המשתמש יכול לבטל הרשאות. פעולת RPC חייבת לבדוק את ההחלטה התקפה, ולא רק את המניפסט שנקרא בזמן יצירת ה־WebView.
+
+הרשאות בסיסיות — כגון אחסון פרטי, פרטי האפליקציה, הודעות ושינויי ערכת נושא — ניתנות אוטומטית לפי הרשימה בקוד. שאר התחומים דורשים את ההרשאות המתאימות.
+
+| סוג משאב | מסלול הגישה |
+|---|---|
+| אחסון KV פרטי לתוסף | `storage.*`, עם הפרדת מרחב שמות לכל תוסף |
+| קובצי `data` ו־`cache` פרטיים | שירות הקבצים הפרטי של התוסף |
+| קובץ שבחר המשתמש | API לבחירת קובץ וההרשאה המתאימה לקריאה או לשמירה |
+| תיקייה קבועה של המשתמש | `fs.pickUserFolder` ואישור מפורש של גישה קבועה |
+| קובץ גדול להצגה ב־WebView | רישום ב־`PluginFileServer` וקבלת URL מקומי מוגבל |
+
+הסכמה לבחירת תיקייה אינה מתירה גישה שרירותית לכל הדיסק. שירותי הקבצים מקנננים נתיבים ובודקים שהיעד נשאר בתחום המותר. אישורי תיקייה קבועה נשמרים במרחב פנימי שאינו זמין ב־`storage.*`, וביטולם חל גם על תוסף שכבר רץ.
+
+`PluginFileServer` מאזין ב־loopback ומגיש רק קבצים שנרשמו עם token. תמיכה ב־HTTP Range מאפשרת צריכת קובץ גדול בלי להעבירו דרך RPC כ־base64. יכולת ה־WebView להציג פורמט מסוים עדיין תלויה בפלטפורמה; למשל, אין להסתמך על קורא PDF מובנה בכל פלטפורמה.
+
+## רשת: אינטרנט ושירות מקומי
+
+כל בקשת רשת צריכה `network.enabled: true` ויעד ב־`network.allowlist`. יש שתי הרשאות נפרדות:
+
+| יעד | הרשאה | בדיקה נוספת |
+|---|---|---|
+| אינטרנט | `network.access` | היעד צריך להיכלל גם ברשימת ההיתר הרשמית של אוצריא |
+| שירות מקומי במחשב | `network.localhost` | היעד חייב להיות loopback שמוכר במדיניות המארח |
+
+ההפרדה המלאה חלה מ־0.9.98.1; בקוד נשמר גם מסלול תאימות לגרסאות קודמות. אין להתייחס לכל רשת מקומית כ־localhost: ההגדרה כוללת `localhost`, ‏`::1` וכתובות `127.0.0.x` תקניות לפי המדיניות, ולא כתובות LAN שרירותיות.
+
+`evaluatePluginNetworkAccess` הוא מרכז ההכרעה. הוא משמש את ה־RPC וגם את שערי ה־WebView, ו־`PluginNetworkPolicy` מפיק מדיניות מקבילה לאכיפה בתוך מנוע הדפדפן. שינוי ברשימת ההיתר או בהרשאות צריך לעדכן את כל המסלולים.
+
+`PluginNetworkAccessResolver` טוען את הרשימה הרשמית מהרשת עם מסלולי גיבוי ועותק מקומפל. קבלת HTML מדף חסימה אינה נחשבת רשימה רשמית ריקה. מצב מנותק משפיע גם על זמינות התוסף לפתיחה; החלטת הזמינות נמצאת במודל ובקטלוג הכלים ולא נקבעת רק לפי עצם קיום `network.enabled`.
+
+## הגדרות ומסדי נתונים
+
+`settings.*` משתמש במדיניות **חסימת מפתחות רגישים** לפי מפתחות, קידומות וחלקי שם. אין להציג זאת כרשימת היתר סגורה. המפרט המחולל כולל את כללי החסימה, והוולידטורים החיצוניים צריכים להתאים להם.
+
+`PluginDatabaseService` מקבל שאילתות דקלרטיביות: מקור, בחירה, תנאים, joins, סדר ומגבלה. השירות בונה SQL פרמטרי ומגביל טבלאות, עמודות וקשרים לפי policy. התוסף אינו מקבל SQL חופשי או חיבור לכתיבה במסד הספרייה.
+
+## מחזור חיים, רקע וריבוי מופעים
+
+דף תוסף רץ בתוך כרטיסייה. השהיה וחידוש מוסרים אירועי lifecycle; התוסף צריך לשמור מצב עבודה ולבטל פעילות שאינה נחוצה כשהוא מושהה. `plugin.setRestoreState` מיועד לשחזור מצב הכרטיסייה.
+
+ברירת המחדל אינה מאפשרת כמה מופעים של אותו תוסף באותו חלון. `contributes.toolTab.allowMultipleInstances` מאפשר זאת באופן מפורש. המופעים חולקים אחסון: מצב של כרטיסייה אחת לא צריך להיכתב מעל מצב של האחרת. ה־runtime מזהה את המופע והחלון הרלוונטיים בעת מסירת אירועים.
+
+`contributes.startup` יכול לרשום פריטי ממשק ותכניות Host בלי להעלות WebView. בתוסף המשתמש בתרומות startup, הרצת JavaScript ברקע דורשת גם `app.run_on_startup` וגם אירועי הפעלה או טריגרים מתאימים; הרשאה לבדה אינה פקודת הפעלה. תוספים מדור קודם בלי תרומות startup משתמשים במסלול תאימות של טעינה בעליית האפליקציה, בכפוף להרשאה. מנוע רקע מועלה לפי צורך ומכובה לאחר חוסר פעילות. בקשת `keepAlive` מחייבת הרשאה נפרדת, שכבויה כברירת מחדל.
+
+תוסף `headless` אינו מקבל דף כלים. יש להתאים את נקודת הכניסה והתרומות למצב זה, כפי שמוגדר ב־SDK.
+
+## התאוששות וניקוי
+
+`PluginCrashGuard` מסמן ניסיון העלאת WebView ומבדיל בין טעינה שהסתיימה לבין קריסה. `PluginSafeMode` יכול להשעות תוספים לכל הסשן, גם בהפעלה עם `--safe-mode` או בעקבות קריסות חוזרות. הוא אינו מוחק את ההתקנות ואינו זהה למצב סייפר.
+
+בעת הסרה או הפעלה מחדש יש לסגור WebViews, מנועי רקע ורישומי תרומות. **איפוס נתוני תוסף** מנקה את נתוניו בלי להסיר אותו ובלי לשנות את החלטות ההרשאה; **הסרה** היא מסלול נפרד.
+
+## חוזה SDK וולידציה
+
+`docs/plugin-sdk/spec.json` הוא מפרט מכונה מחולל. מקורותיו כוללים את קטלוג ה־API, ההרשאות, הוולידטור ומדיניות ההגדרות. אין לערוך אותו ידנית או לגזור את רשימת המתודות מטבלאות Markdown.
+
+```bash
+dart run tool/plugins/generate_plugin_spec.dart
+dart run tool/plugins/generate_plugin_spec.dart --check
+```
+
+הפקודה השנייה היא בדיקת העדכניות ב־CI. שינוי API עשוי לדרוש גם עדכון TypeScript, מדריך API, בדיקות ועותקי המפרט בריפו הוולידטור ובאתר. `SPEC.md` מפרט את סדר הסנכרון ואת ההבדל בין שינוי נתוני המפרט לשינוי אלגוריתם האכיפה.
 
 ## דפים קשורים
 
 - [[פיתוח תוספים|Plugin-Development]]
+- [[כלים מובנים|Tools]]
 - [[הגדרות|Settings]]
-- [[ארכיטקטורה|Architecture]] (deep links)
+- [[ארכיטקטורה|Architecture]]
 - [[גיבוי ושחזור|Backup]]
+
+## מקורות בקוד
+
+- [מניפסט](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/plugins/models/plugin_manifest.dart), [קטלוג API](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/plugins/models/plugin_api_catalog.dart)
+- [Handler](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/plugins/bridge/plugin_bridge_handler.dart), [Adapter](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/plugins/bridge/plugin_bridge_adapter.dart)
+- [שער הרשת](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/plugins/services/plugin_network_gate.dart), [מדיניות הרשת](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/plugins/services/plugin_network_policy.dart)
+- [מנהל הריצה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/plugins/services/plugin_runtime_dispatcher.dart), [הרשאות](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/plugins/models/plugin_valid_permissions.dart)
+- [החלטת התקנה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/plugins/models/plugin_install_decision.dart), [תוספים ארוזים](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/docs/bundled_plugins.md)
+- [מפרט ה־SDK וסנכרונו](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/docs/plugin-sdk/SPEC.md)
 
 </div>

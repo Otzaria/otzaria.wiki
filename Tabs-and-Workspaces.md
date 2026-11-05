@@ -1,89 +1,119 @@
 <div dir="rtl">
 
-# טאבים ושולחנות עבודה
+# כרטיסיות, חלונות ושולחנות עבודה
 
-מערכת הטאבים (`lib/tabs/`) היא הליבה של חוויית הקריאה: כל ספר, חיפוש או תצוגה משולבת נפתחים בטאב. שולחנות העבודה (`lib/workspaces/`) מאפשרים להחזיק כמה אוספי טאבים במקביל.
+מערכת הכרטיסיות מחזיקה את יחידות הקריאה הפעילות. חלון מחזיק מצב כרטיסיות משלו; שולחן עבודה שומר אוסף שניתן לחזור אליו. להוראות שימוש ראה [[המדריך למשתמש|User-Tabs-Workspaces]].
 
-## מודל הטאב — `OpenedTab`
+## מודל הכרטיסייה
 
-`lib/tabs/models/tab.dart` — מחלקת בסיס אבסטרקטית עם `title`, ‏`isPinned`, ‏`dedupeKey`, ומתודות `dispose()` ו־`clone()`.
+`OpenedTab` מגדיר כותרת, הצמדה, זהות למניעת כפילויות, שיבוט, סריאליזציה ושחרור משאבים.
 
-בנאי factory מרכזיים:
+| סוג | תוכן |
+| --- | --- |
+| `TextBookTab` | ספר טקסט, `TextBookBloc`, בקרי קריאה וחיפוש והדגשות. |
+| `PdfBookTab` | מסמך PDF, בקרי viewer וחיפוש ומיקום הקריאה. |
+| `SearchingTab` | חיפוש מילולי והגדרותיו. |
+| `SemanticSearchTab` | חיפוש חכם. |
+| `CombinedTab` | שתי חלוניות: `rightTab` ו־`leftTab`, עם `splitRatio`. |
+| `CommentatorsTab` / `PdfCommentatorsTab` | תצוגת מפרשים הקשורה לכרטיסיית מקור. |
+| `ToolTab` | כלי מובנה במסגרת מסך הקריאה. |
 
-- **`OpenedTab.from(tab)`** — יוצר עותק **עצמאי** (שיבוט אמיתי, לא הפניה) כולל שימור מצב מה־bloc: תצוגה מפוצלת, צורת הדף, מפרשים פעילים, hightlight ממוקד. קריטי לשולחנות עבודה ולתצוגה זו־לצד־זו.
-- **`OpenedTab.fromBook(book, index)`** — בוחר סוג טאב לפי סוג הספר: ‏PdfBook ← ‏PdfBookTab, ‏DocxBook ← ‏TextBookTab (דרך `toTextBook`), ‏TextBook ← ‏TextBookTab.
-- **`OpenedTab.fromJson`** — שחזור מ־persistence לפי שדה `type`.
+`OpenedTab.fromBook` בוחר את סוג הכרטיסייה לפי סוג הספר; DOCX עובר למסלול קריאת הטקסט. `OpenedTab.from` משכפל מצב קריאה בלי לשתף בטעות בקרים עצמאיים. `OpenedTab.fromJson` משחזר לפי סוג שנשמר.
 
-### סוגי הטאבים
+`SourceTabOwnership` מטפל במקרה שבו כרטיסיית מפרשים נשארת לאחר סגירת ספר המקור. שחרור המקור חייב להתחשב בצרכנים שנותרו; אין לקרוא `dispose` על ה־bloc כל עוד חלונית אחרת תלויה בו.
 
-| מחלקה | קובץ | תוכן |
-|---|---|---|
-| `TextBookTab` | `models/text_tab.dart` | ספר טקסט. מחזיק `TextBookBloc`, ‏controllers של גלילה (`scrollable_positioned_list`), ‏ValueNotifiers לניווט מקיצורי מקלדת, מצב חיפוש בספר, הדגשות (כולל `permanentHighlightLine` מ־deep link עם `?mark`) |
-| `PdfBookTab` | `models/pdf_tab.dart` | ספר PDF. מחזיק `PdfViewerController`, ‏outline, מצב חלונית צד, תוצאות חיפוש PDF, קישורים |
-| `SearchingTab` | `models/searching_tab.dart` | חלון חיפוש מלא־טקסט. מחזיק `SearchBloc`, אפשרויות חיפוש פר־מילה וגלובליות, מילים חלופיות, מרווחים |
-| `CombinedTab` | `models/combined_tab.dart` | שני ספרים זה לצד זה — עוטף `rightTab`+`leftTab` עם `splitRatio` |
-| `CommentatorsTab` / `PdfCommentatorsTab` | | כרטיסיית מפרשים עצמאית |
+## TabsBloc: פעולות ומיקוד
 
-## `TabsBloc` — ‏`lib/tabs/bloc/`
+`TabsBloc` מטפל בהוספה, סגירה, שיבוט, הזזה, הצמדה, בחירה מרובה, שחזור כרטיסייה שנסגרה ומעבר בין כרטיסיות.
 
-כל ה־handlers רצים עם `transformer: sequential()` (מניעת מרוצים). אירועים עיקריים:
+ה־handlers רשומים עם `sequential()`. זה מסדר אירועים **מאותו סוג**; אין להסיק מכך שכל סוגי האירועים חולקים תור אחד או שכל פעולה אסינכרונית היא transaction. שינוי בעלות, סגירה וטעינה עדיין דורשים בדיקות מצב.
 
-- ניהול בסיסי: `LoadTabs`, ‏`AddTab`, ‏`RemoveTab`, ‏`SetCurrentTab`, ‏`MoveTab`, ‏`CloneTab`, ‏`SaveTabs`, ‏`TogglePinTab`.
-- סגירה: `CloseCurrentTab` / `CloseOtherTabs` / `CloseAllTabs` (טאבים מוצמדים שורדים "סגור הכל").
-- שחזור: `RestoreLastClosedTab` — מחסנית `_recentlyClosedTabs`.
-- ניווט: `NavigateToNextTab` / `NavigateToPreviousTab`.
-- תצוגה זו־לצד־זו: `EnableSideBySideMode`, ‏`DisableSideBySideMode`, ‏`UpdateSplitRatio`, ‏`SwapSideBySideTabs`.
-- `RemapBookPaths` — עדכון נתיבים בהעברת ספרייה (ראו בהמשך).
+`OpenOrFocusTab` מחפש כרטיסייה או חלונית תואמת לפי זהות הספר ו־`dedupeKey`. אם היא קיימת, הוא מפעיל אותה ומחיל ניווט מפורש לפי מדיניות הבקשה. אין להשוות ספרים לפי כותרת בלבד.
 
-### מיחזור טאבים חכם — `OpenOrFocusTab`
+`TabsState` מחזיק גם בחירה מרובה ואת החלונית הפעילה. פקודות ספר צריכות לפעול על החלונית הפעילה ולא בהכרח על הילד הראשון ב־`CombinedTab`.
 
-כשמבקשים לפתוח ספר, ה־bloc קודם מחפש טאב קיים תואם (`_findMatchingTopLevelTabIndex` → ‏`_isSameBook` לפי מזהה ספר/קטגוריה/קובץ, בדיקת `dedupeKey`). אם נמצא — הפוקוס עובר אליו, ה־highlight הממוקד מוחל עליו, ומבוצע ניווט למיקום המבוקש — כולל המתנה ל־`TextBookLoaded` וניסיונות חוזרים לחיבור ה־scrollController.
+שחרור כרטיסיות נדחה לזמן קצר כדי לא לפרק בקרים בזמן אנימציית יציאה. בבדיקות אפשר להחליף את משך הדחייה; בקוד הרגיל ברירת המחדל היא 350 מילישניות.
 
-### פרטים עדינים
+## תצוגה של שתי חלוניות
 
-- **dispose דחוי** (350ms‏, `_disposeTabLater`) — כדי לא לפרק controllers של טאב שעדיין באנימציית יציאה.
-- `TabsState` כולל `updateCounter` לכפיית רענון UI.
+`CombinedTab` מכיל בדיוק שתי חלוניות. פעולות ייעודיות משנות יחס חלוקה, מחליפות צדדים, סוגרות חלונית או מוציאות אותה לכרטיסייה נפרדת.
 
-## שמירה ושחזור — `TabsRepository`
+הקוד אינו בונה פיצולים רקורסיביים חדשים. `flattenRestoredSplits` מטפל במבנים מקוננים שנשמרו בעבר ומנרמל אותם. אין להוסיף מסלול פתיחה שיכול ליצור חלונית שלישית בעקיפין.
 
-`lib/tabs/tabs_repository.dart` — ‏Hive box בשם `tabs`, מפתחות `key-tabs`, ‏`key-current-tab`, ‏`key-side-by-side-mode`.
+זהות החלונית הפעילה בזיכרון אינה מספיקה לשמירה: בעת שיבוט משתנות זהויות האובייקטים. לכן מצב נשמר מייצג את הצד הפעיל, `right` או `left`, ומחבר אותו מחדש לכרטיסייה ששוחזרה.
 
-- `loadTabs()` — פענוח עמיד לשגיאות: טאב פגום מדולג, השאר נטענים.
-- `saveCurrentTabIndex` — שמירה קלת־משקל של האינדקס בלבד בכל מעבר טאב.
-- **`remapBookPaths`** — בהעברת מיקום הספרייה (או שינוי אות כונן), משכתב `path`/`filePath` של ספרי PDF/DOCX בכל עומק המבנה השמור.
+## מסך הקריאה ומחוות
 
-## מסך הקריאה — `ReadingScreen`
+`ReadingScreen` משתמש ב־`PageView` ובמפתחות יציבים כדי לשמר מצב של קוראים, ובפרט של PDF. גשר הנראות מודיע לקוראי טקסט מתי הם נראים ומתי מותר לבצע עבודת רקע.
 
-`lib/tabs/reading_screen.dart` — מציג את הטאב הפעיל. משתמש ב־`PageView` מנוהל ידנית (ולא `TabBarView`) כדי לשמר את ה־State של תצוגות PDF. תומך בהחלקה אופקית למעבר בין טאבים (סף 80 פיקסלים).
+כרטיסיות שאינן בחזית אינן צריכות להגיב לכל שינוי מידות של המדיה או להחזיק משאבי תצוגה פעילים ללא צורך. מנגנוני רקע ונראות מתאמים זאת עם הקוראים.
 
-ב־Windows קיים גם `WindowsJumpListService` (`lib/tabs/services/`) — רשימת קפיצה בשורת המשימות.
+החלקה בין כרטיסיות תלויה במכשיר וביכולת התוכן לגלול אופקית. אין להגדיר כלל גורף שלפיו כל גרירה אופקית, גם ב־PDF מוגדל, מחליפה כרטיסייה.
 
-## שולחנות עבודה — `lib/workspaces/`
+תפריט הכרטיסייה מנהל בחירה מרובה, מעבר בין רצועה עליונה לרשימה צדדית, העברה לשולחן עבודה ופעולות חלונות.
 
-### המודל — `Workspace`
-‏Immutable ‏(Equatable): ‏`id` (ייחודי — microseconds + מונה), `name`, ‏`tabs`, ‏`activeTabIndex`.
+## שמירה ב־user_state.db
 
-### `WorkspaceBloc` — ארכיטקטורה מנותקת
-ה־bloc **אינו מכיר** את `TabsBloc`. ה־UI מתאם ביניהם: נתוני טאבים מגיעים דרך אירועים, והתקשורת חזרה נעשית דרך callback‏ `onWorkspaceTabsChanged` שנקבע ב־`AppBootstrap` (וממופה ל־`TabsBloc.ReplaceAllTabs`).
+`TabsRepository` משתמש ב־`WindowSessionStore` ובטבלת `window_sessions` שב־`user_state.db`. הוא אינו שומר את מצב הכרטיסיות הנוכחי ב־Hive box בשם `tabs`.
 
-זרימת **החלפת שולחן עבודה** (`SwitchToWorkspace`):
-1. שמירת הטאבים הנוכחיים לשולחן הנוכחי.
-2. קריאת טאבי היעד (עם שיבוט מלא דרך `OpenedTab.from` — שום שיתוף controllers).
-3. פליטת state ← הודעה ל־UI דרך ה־callback ← שמירה ל־repository.
+לכל חלון יש `WindowTabsSession`:
 
-כללים: נוצר שולחן ברירת מחדל ("שולחן עבודה 1") אם אין; אי־אפשר למחוק שולחן פעיל.
+- משבצת אחסון משלו; חלון ללא משבצת אינו נופל למשבצת של חלון אחר.
+- דור session למניעת כתיבה של עץ כרטיסיות ישן לאחר שחזור או החלפה.
+- איחוד כתיבות תכופות של האינדקס הפעיל.
+- השהיית שמירה כאשר session של חלון מוסתר הוסר.
 
-### `WorkspaceRepository`
-‏Hive box בשם `workspaces` עם מיגרציה ממפתח legacy מבוסס־אינדקס. פענוח עמיד לשגיאות — שולחן פגום מדולג, ובכשל טעינה הנתונים הגולמיים לא נדרסים.
+ייצוא לגיבוי משתמש בנתונים גולמיים, כדי לא לאבד מראש כרטיסייה שאינה ניתנת לטעינה במחשב הנוכחי. טעינה מדלגת על פריט פגום ככל האפשר.
 
-### UI
-`view/workspace_switcher_dialog.dart` — דיאלוג החלפה, נפתח גם בקיצור `Ctrl+K`.
+`remapBookPaths` ומיפוי הכרטיסיות בזיכרון משמשים בהעברת הספרייה. עדכון הנתונים בדיסק בלבד אינו מספיק: כרטיסייה ישנה בזיכרון עלולה לשמור שוב את הנתיב הקודם.
+
+## חלונות נוספים
+
+המימוש משתמש ב־Flutter views בתוך תהליך ומנוע משותפים, עם מעטפת native לכל חלון. השירותים המשותפים אינם אמורים להתחיל מחדש בכל חלון.
+
+`ViewWindowRegistry` מגביל את מספר החלונות ל־8, כולל הראשי. התמיכה היא ב־Windows וב־Linux, וב־macOS לאחר handshake מתאים עם ה־runner. גרירת כרטיסייה החוצה ממומשת ב־Windows; אין להסיק מכך שגרירה זו זמינה בכל פלטפורמה שבה אפשר לפתוח חלון מתפריט.
+
+הגדרות, מסדים ורשימות נתונים אישיים משותפים. לכל חלון יש כרטיסיות, ניווט ושולחן פעיל משלו. אפשרות השחזור בהפעלה קובעת אם לשחזר חלונות בנפרד או לאסוף את כרטיסיותיהם בחלון אחד.
+
+פרטי lifecycle, גרירה וסגירת החלון האחרון מתועדים ב[מסמך ריבוי החלונות במאגר](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/docs/multi-window.md).
+
+## שולחנות עבודה
+
+`Workspace` כולל `id`, `name`, `tabs`, `activeTabIndex`, `activePane` ו־`isPinned`.
+
+`WorkspaceBloc` מקבל באירועים את הכרטיסיות הנוכחיות ומודיע על החלפתן דרך callback. הוא אינו צריך להחזיק תלות ישירה ב־`TabsBloc`. בעת מעבר, הכרטיסיות משוכפלות כדי שלא לחלוק בקרים בין מצב חי לבין תמונה שמורה.
+
+| סוג שולחן | התנהגות שמירה |
+| --- | --- |
+| רגיל | המעבר ממנו שומר את מצב הכרטיסיות העדכני. |
+| מקובע | הכניסה משחזרת את התמונה הקבועה; מעבר ממנו אינו דורס אותה. עדכון נעשה בשמירה מפורשת. |
+
+`withTabs` מעדכן יחד את הכרטיסיות, האינדקס והצד הפעיל. שינוי אחד בלי האחרים עלול לשחזר חלונית לא נכונה.
+
+`WorkspaceRepository` שומר את רשימת השולחנות במאגר הנתונים האישיים, ואילו מזהה השולחן הפעיל נמצא ב־session של כל חלון. פעולות עדכון מבוצעות מול המצב העדכני כדי לא לדרוס שינוי שנעשה בחלון אחר.
+
+שולחן פעיל אינו ניתן למחיקה. `PdfCommentatorsTab` מסונן משמירת שולחן, משום ששחזורו באופן עצמאי לא מתחבר בהכרח לספר המקור החי; כשמסירים אותו מפיצול, החלונית הנותרת יכולה להישמר ככרטיסייה רגילה. גם מצב JavaScript פנימי של תוסף אינו נשמר אוטומטית עם כותרת הכרטיסייה.
 
 ## דפים קשורים
 
+- [[פתיחת ספרים|Book-Opening]]
 - [[קורא הטקסט|Text-Book-Reader]]
-- [[קורא ה-PDF|PDF-Reader]]
-- [[חיפוש|Search]]
-- [[קיצורי מקלדת|Keyboard-Shortcuts]]
+- [[קורא PDF|PDF-Reader]]
+- [[קיצורי מקשים|Keyboard-Shortcuts]]
+- [[נתונים אישיים|Personal-Content]]
+
+## מקורות בקוד
+
+- [OpenedTab ובעלות על המקור](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/tabs/models/tab.dart)
+- [CombinedTab ונרמול פיצולים](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/tabs/models/combined_tab.dart)
+- [TabsBloc](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/tabs/bloc/tabs_bloc.dart)
+- [TabsRepository](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/tabs/tabs_repository.dart)
+- [WindowSessionStore](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/core/user_state/window_session_store.dart)
+- [ReadingScreen](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/tabs/reading_screen.dart)
+- [תפריט כרטיסיות](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/navigation/view/tab_context_menu.dart)
+- [רישום חלונות](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/core/windowing/multiview/view_window_registry.dart)
+- [מודל שולחן עבודה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/workspaces/workspace.dart)
+- [WorkspaceRepository](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/workspaces/workspace_repository.dart)
+- [חלונית שולחנות העבודה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/workspaces/view/workspace_switcher_dialog.dart)
 
 </div>

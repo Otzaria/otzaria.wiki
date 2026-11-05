@@ -1,72 +1,66 @@
 <div dir="rtl">
 
-# עיון הספרייה
+# דפדפן הספרייה
 
-מסך הספרייה (`lib/library/`) הוא נקודת הכניסה הראשית לספרים, יחד עם מסך הספרייה הריקה (`lib/empty_library/`) והקטלוג החיצוני (`lib/external_catalog/`).
+דפדפן הספרייה מציג קטלוג מאוחד ממקורות שונים ומאפשר חיפוש שמות, ניווט בקטגוריות, תצוגה מקדימה ופתיחת ספרים. הוא אינו מנוע החיפוש בתוכן.
 
-## המודל — `library.dart`
+דף זה מתאר את קוד הפיתוח. להוראות שימוש ראה [[הספרייה|User-Library]].
 
-- **`Category`** — צומת עץ: ‏`title`, ‏`subCategories`, ‏`books`, ‏`parent`, ‏`path`. עם `getAllBooks` ו־`hasBooks`.
-- **`Library`** — השורש ("ספריית אוצריא").
-- `findBookByTitle` / `findBookByTitleFlexible` — איתור ספר.
-- `getCompanionBook` — התאמת ה"בן זוג" PDF↔טקסט של אותו ספר (עם סינון בבלי↔ירושלמי) — הבסיס להמרת עמודים ולפתיחת בבלי כ־PDF.
+## טעינת הקטלוג
 
-## `LibraryBloc`
+`LibraryBloc` מנהל את מצב הטעינה והניווט. מסך החלון הראשי מפעיל את טעינת הספרייה ומשלב רענון בעקבות עדכון, שינוי תיקיות אישיות ושינוי מסדים מצורפים.
 
-- `LoadLibrary` — טעינת העץ (עם `droppable` ושמירה מכפילות). נשלח מ־`MainWindowScreen` (ולא מ־`AppBootstrap`) משיקולי ביצועי עלייה.
-- `RefreshLibrary` — רענון מלא: גיזום תיקיות מותאמות שנמחקו + זיהוי ספרים חדשים/שהשתנו לאינדוקס.
-- `UpdateLibraryPath` — החלפת מיקום (כולל חילוץ ZIP במידת הצורך).
-- `SearchBooks` — חיפוש ספרים עם מונה generation נגד תוצאות מיושנות; אפשרות לכלול אוצר החכמה / היברובוקס.
+`DataRepository` ו־`LibraryProviderManager` מאחדים נתונים ממסד הספרייה, ממסד ספרי המשתמש וממקורות קבצים. ספר ממסד מצורף שומר את `BookSource` שלו גם לאחר מיזוג הקטגוריות בעץ.
 
-## הסתרת ספרים וקטגוריות — `lib/library/hidden/`
+יש להבחין בין הספרייה המלאה המשמשת לפתרון זהויות ולפעולות תחזוקה, לבין העץ המסונן שמוצג בממשק. ספר שהוסתר אינו בהכרח ספר שנמחק ממקור הנתונים.
 
-הסתרה של הממשק בלבד: `seforim.db` והעץ שב־`DataRepository` נשארים שלמים, כי גשר התוספים, עדכון הספרייה וקוד התחזוקה נשענים עליהם.
-- **`HiddenLibrarySelection`** — מפתחות ספרים (`PerBookSettings.bookKey`, יציב מול שינוי id בעדכון ספרייה) ונתיבי קטגוריות (`Category.path`). נשמר ב־`HiddenLibraryStore` תחת `keyHiddenBookKeys`/`keyHiddenCategoryPaths` (מוצהרים ב־`allKeys`, ולכן מגובים).
-- **`filterHiddenFromLibrary`** — ‏`LibraryBloc` מחזיק עותק מסונן של העץ; `HiddenBooksChanged` בונה אותו מחדש מהקטלוג הממוטמן ופותר מחדש לפי נתיב את הקטגוריה הנוכחית ואת זו שבתצוגה המקדימה — ההסתרה חלה מיד.
-- מסלולים שאינם עוברים דרך ה־bloc מסוננים בנפרד: איתור מקורות, רשימות המפרשים (ב־`TextBookBloc` ולא ב־repository, שגשר התוספים קורא לו) ומפרשי ה־PDF (`PdfCommentaryVisibility`). החיפוש אינו מסנן תוצאות — ספר מוסתר פשוט יוצא מה[[אינדקס|Indexing]].
-- ‏UI: `HiddenBooksPanel` בלשונית "ספריה" בהגדרות, עם `hidden_books_picker_dialog` ו־`hidden_books_list_dialog`; ייבוא (`hidden_books_import.dart`) מקבל גם מפתחות וגם שמות ספרים.
+## חיפוש שמות
 
-## מסך העיון — `view/library_browser.dart`
+השדה בדפדפן מפעיל חיפוש קטלוגי לפי שמות ספרים ומחברים, עם נרמול, כינויים ודרגות התאמה. החיפוש מוגבל לקטגוריה הנוכחית, ולכן שינוי המיקום בעץ משנה את תחום התוצאות.
 
-- עץ משוטח (`buildFlatLibraryRows`) עם סדר קטגוריות עליון קבוע (תנ"ך, מדרש, משנה, תלמוד...).
-- מכסה של 500 ספרים לקטגוריה עם "הצג עוד".
-- חלונית תצוגה מקדימה של הספר (`book_preview_panel.dart`) עם רוחב מתכוונן.
-- דיאלוגים: מהדורות הספר (`book_versions_dialog`), ספר אוצר החכמה (`otzar_book_dialog`), דף יומי (`library_daf_yomi`).
+`BookSearchWorker` מבצע עבודה מבודדת מה־UI ומחזיר תוצאות מסודרות. תוצאות של דור חיפוש קודם צריכות להיפסל אם הקלט או הספרייה השתנו. אין להחזיק הפניות לספרייה ישנה במטמון אחרי טעינה מחדש.
 
-## חיפוש ספר — `DataRepository.findBooks`
+החיפוש אינו משתמש באינדקס המילים של Tantivy. הצגת ספר בשם המתאים אינה תלויה בהשלמת אינדוקס תוכנו.
 
-חיפוש הכותרות המרכזי (מהספרייה ומכל שדה "פתח ספר"):
-- נרמול והתאמה fuzzy (מרחק עריכה תלוי־אורך) + ראשי תיבות (`AcronymsCache`) + שם מחבר.
-- מיון: התאמה מדויקת ← הכלה ← ראשי תיבות ← ‏fuzzy, בתוך כל שכבה לפי **סדר הדורות** (משדה `book_generation` ב־DB — המקור המוסמך היחיד).
-- רץ ב־isolate כדי לא לחסום את ה־UI.
+## תצוגה וניווט
 
-## ספרייה ריקה והורדה ראשונית — `lib/empty_library/`
+`LibraryBrowser` בונה תצוגת עץ, רשת או רשימה בהתאם לבחירה ולרוחב. קטגוריות גדולות נטענות לתצוגה בהיקף מוגבל וכוללות פעולה להצגת יתר הפריטים; אין להסיק שמספר הכרטיסים הראשוני הוא מספר הספרים בקטגוריה.
 
-`EmptyLibraryBloc` — שלוש דרכים לקבל ספרייה:
-1. **בחירת תיקייה קיימת** — איתור `seforim.db` בתיקייה.
-2. **קובץ דחוס** — ‏ZIP/ZST מקומי.
-3. **הורדה מלאה מהרשת** — ארבעה קבצים מ־GitHub Releases:
-   - `seforim.db.zst` — הספרייה עצמה
-   - `talmud_bavli_latest.tar.zst` — ‏PDF של התלמוד
-   - `otzar-HB_catalog.db.zst` — קטלוגים חיצוניים
-   - `lexical.db` — מילון החיפוש המקורב (אופציונלי)
+`BookPreviewPanel` ו־`CategoryPreviewPanel` מציגים פרטים ותוכן מקדים בפריסה רחבה. כאשר תצוגה מקדימה פעילה, לחיצה אחת בוחרת פריט ולחיצה כפולה פותחת אותו. ללא החלונית לחיצה אחת יכולה לפתוח את הפריט.
 
-ההורדה תומכת ב־resume (כותרות Range), פס התקדמות מאוחד עם ETA, פתרון redirect מראש, ובדיקת מקום פנוי. ב־Android — טיפול מלא ב־Scoped Storage (העתקת ה־DB לאחסון פנימי, `keyDbEffectivePath`).
+המקלדת והעכבר צריכים לייצג אותה בחירה. Enter פותח את הפריט המסומן, והחצים משמשים לניווט. Backspace אינו אמור לצאת מהקטגוריה כשמשתמש עורך טקסט; בשדה חיפוש ריק הוא יכול לחזור לתיקייה קודמת.
 
-הערה: חילוץ ה־ZST נעשה ב־streaming בכל פלטפורמות הדסקטופ (חילוץ into-memory גרם ל־OOM במכונות 8GB).
+## ספרים מקומיים וקטלוגים חיצוניים
 
-## קטלוג חיצוני — `lib/external_catalog/`
+מודל הפריט מכיל את סוג הספר ואת מקורו. תפריט הפריט מותאם ליכולותיו: גרסאות זמינות, מידע, או הסרת ספר אישי כאשר אופן האחסון מאפשר זאת.
 
-`ExternalCatalogRepository` מנהל את `otzar-HB_catalog.db` (~60 אלף רשומות בטבלאות `otzar_hahochma` ו־`hebrew_books`):
-- קריאה ב־sqlite3 ישיר (read-only), מיפוי ל־`ExternalLibraryBook`: ‏`oh:<id>` ← ‏tablet.otzar.org, ‏`hb:<id>` ← ‏hebrewbooks.org.
-- עדכון גרסת הקטלוג מ־GitHub (השוואת `version.txt` מול `db_meta.version`, החלפה אטומית עם גיבוי).
-- ספר היברובוקס שיש לו PDF מקומי מומר ל־`PdfBook` רגיל ומוצג גם כשהספרים החיצוניים כבויים.
+רשומות קטלוג חיצוני עוברות דרך מיפוי ומאגר ייעודיים. חלקן מובילות לאתר, ואחרות יכולות להפוך לספר מקומי לאחר הורדה. אין להתייחס לכל רשומה בעץ כקובץ שכבר הותקן או לכל מקור חיצוני כ־PDF.
 
-## דפים קשורים
+שם זהה אינו הוראה לאחד שני ספרים. מיזוג קטגוריות הוא פעולת תצוגה; זהות המקור נשמרת לצורך קריאה, קישורים, היסטוריה וחיפוש.
 
-- [[שכבת הנתונים|Data-Layer]]
-- [[עדכון הספרייה|Library-Update]]
-- [[ספרים אישיים|Personal-Books]]
-- [[פתיחת ספרים וניווט|Book-Opening]]
+## הסתרת ספרים וקטגוריות
+
+`HiddenLibraryStore` שומר בחירות הסתרה. הספרים מזוהים במפתחות יציבים, והקטגוריות לפי מסלולים מתאימים. `HiddenLibraryFilter` מייצר את העץ המוצג בלי לשנות את מסד הספרייה הרשמי.
+
+הסתרה משפיעה גם על מסלולים כגון איתור ואינדוקס לפי מדיניותם. היא אינה מנגנון הרשאות: הפניה שמורה או ספר שכבר נפתח עשויים עדיין להיות נגישים. קוד תחזוקה לא צריך לפרש היעדרות מהעץ המסונן כהוכחה שיש למחוק נתוני משתמש.
+
+## ספרייה חסרה ורענון
+
+`LibrarySetupView`, בקובץ `empty_library_screen.dart`, משולב באזור התוכן כשאין ספרייה מוכנה. הוא פותח את `showLibrarySetupDialog`, שמרכז את בחירת המיקום והכנת הספרייה. המשתמש יכול לבחור מקור קיים או להוריד חבילה דרך הממשק המשותף.
+
+בדיקת כונן או כרטיס זיכרון חסר שונה מהתקנה ראשונה. יש לשמר את הבחירה הקודמת ולהציג מצב שמאפשר לחבר מחדש את המקור, במקום להניח אוטומטית שיש להחליפו.
+
+עדכון ספרייה, רענון קטלוג, סריקת תיקיות ועדכון אינדקס הם פעולות שונות. אירוע רענון צריך לפסול מטמונים ולרענן בחירה, בלי להפעיל עבודה כפולה או לפתוח ספר מהספרייה הקודמת.
+
+## מקורות בקוד
+
+- [LibraryBloc](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/library/bloc/library_bloc.dart), [מודל הספרייה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/library/models/library.dart)
+- [LibraryBrowser](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/library/view/library_browser.dart), [פריטי הספרייה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/library/view/grid_items.dart)
+- [תצוגה מקדימה לספר](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/library/view/book_preview_panel.dart), [תצוגה מקדימה לקטגוריה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/library/view/category_preview_panel.dart)
+- [DataRepository](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/data/repository/data_repository.dart), [עובד חיפוש ספרים](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/data/repository/book_search_worker.dart)
+- [הסתרות](https://github.com/Otzaria/otzaria/tree/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/library/hidden), [קטלוגים חיצוניים](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/external_catalog/repository/external_catalog_repository.dart)
+- [מסך ספרייה חסרה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/empty_library/empty_library_screen.dart), [הגדרת ספרייה](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/settings/dialogs/library_setup_dialog.dart)
+
+[[שכבת הנתונים|Data-Layer]] · [[פתיחת ספרים|Book-Opening]] · [[ספרים אישיים|Personal-Books]] · [[עדכון ספרייה|Library-Update]]
 
 </div>

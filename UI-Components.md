@@ -2,74 +2,117 @@
 
 # רכיבי UI משותפים
 
-כל הרכיבים המשותפים יושבים ב־`lib/widgets/`, מאורגנים בתיקיות לפי תפקיד, עם barrel export ב־`widgets_exports.dart`. שימוש ברכיבים אלה הוא **חובה** — אין ליצור כפתורים/דיאלוגים/שדות טקסט חלופיים.
+אוצריא מרכזת רכיבי ממשק ב־`lib/widgets/` ובחבילות המקומיות. דף זה הוא מפת שימוש בענף `dev`; הנחיות המימוש המחייבות נמצאות ב־`AGENTS.md` וב־`docs/agent_ui_reference.md`.
 
-## טקסט ו־RTL
+השתמש ברכיב המשותף לפני יצירת חלופה. מעבר למראה, הרכיבים מטפלים בפוקוס, מקלדת, כיווניות, חלונות וצפיפות — התנהגויות שקל לאבד בבנייה מקומית של אותו פקד.
 
-### `RtlTextField` — ‏`widgets/text/rtl_text_field.dart`
-שדה הטקסט היחיד המותר בפרויקט. מתקן שורת באגים של Flutter Desktop ב־RTL: מקשי חיצים הפוכים, ‏collapse של בחירה, נראות סמן, תפריט הקשר, ‏autofocus באנדרואיד. מנהל את **הבהוב הסמן בעצמו** (חצי־מחזור 500ms, ‏timeout ‏8 שניות) — לכן `main.dart` קובע `EditableText.debugDeterministicCursor = true`.
+## בחירת רכיב
 
-### `RtlIcon` — ‏`widgets/misc/rtl_icon.dart`
-אייקון Fluent מודע־RTL: אייקונים כיווניים (חיצים, שברונים, פאנלים) מתהפכים אוטומטית כשהכיוון RTL. שני מנגנונים:
-- `_fluentMirrorMap` — החלפה לוריאנט הנגדי של FluentUI (‏`chevron_right` ← ‏`chevron_left`).
-- `_flippableIcons` — היפוך גאומטרי לאייקונים ללא וריאנט נגדי (`book_24_filled` וכו').
+| צורך | רכיב או משפחה |
+|---|---|
+| קלט טקסט | `RtlTextField` |
+| שדה חיפוש עם פעולות | `OtzariaSearchField`, ‏`OtzariaSearchAction` |
+| פעולה עם כותרת | `ActionButton` |
+| אישור או אזהרה | `AppDialog` ופונקציות העזר שלו |
+| הודעה קצרה ללא דיאלוג | `UiSnack` |
+| חלונית ניווט | `NavSidePanel` עם רכיבי עץ הניווט |
+| תפריט הקשר או תפריט כפתור | עטיפות התפריטים המשותפות |
+| בחירה בין מעט אפשרויות | `AppSegmentedControl` |
+| רשימת פריטים עם חיפוש | `ItemsListView` |
+| כרטיס הגדרות | `SettingsCard`, ‏`SettingsActionTile` |
+| טקסט עשיר מתוך ספר | רכיבי `smart_text/` |
 
-אייקוני `OtzariaIcons` מצוירים RTL מלכתחילה — תמיד `Icon` רגיל, ואסור לרשום אותם כאן.
+## קלט, חיפוש ו־RTL
 
-אייקון שאינו רשום — משתמשים ב־`Icon` רגיל. אסור `Transform.flip` ידני — רושמים במפות במקום.
+### `RtlTextField`
 
-### `smart_text/`
-רינדור תוכן הספרים: ‏`SmartText`, ‏`SimpleInlineHtml`, ‏`TextRendererService`, ‏`RenderSettings` — המרת HTML/טקסט של ספרים לתצוגה עם הגדרות (גופן, גודל, ניקוד).
+הנתיב הנוכחי הוא `widgets/text/rtl_text_field.dart`. השדה מרכז תיקוני קלט דו־כיווני, תנועת סמן ובחירה, תפריט הקשר והתנהגות פוקוס. השתמש בו במקום `TextField` רגיל.
 
-## פקדים — `widgets/controls/`
+בעת שינוי קלט, בדוק עברית עם מספרים או מילים באנגלית, חיצים עם ובלי בחירה, Home/End, העתקה והדבקה ומעבר פוקוס. התנהגות נכונה בטקסט עברי קצר לבדו אינה מכסה את מקרי הטקסט המעורב.
 
-### `ActionButton` — ‏`action_buttons.dart`
-כפתור אחיד עם בנאים ממוינים לפי תפקיד:
+### `OtzariaSearchField`
 
-| בנאי | סגנון | שימוש |
-|---|---|---|
-| `.recommended` | FilledButton (primary) | פעולה מומלצת |
-| `.neutral` | FilledButton.tonal | פעולה ניטרלית/מסוכנת |
-| `.ghost` | TextButton שקוף | פעולת משנה (ביטול, סגירה) |
-| `.warning` | TextButton בצבע error | אישור הרסני (מחיקה) |
+הרכיב מוסיף לשדה הקלט עיצוב וצפיפות אחידים, אייקון חיפוש, ניקוי ופעולות. `OtzariaSearchAction` מספק מונה תוצאות, תוצאה קודמת/הבאה ופעולות נוספות. `OtzariaSearchClearButton` זמין לשדה אחר שצריך אותה התנהגות ניקוי.
 
-תומך ב־`icon`, ‏`isLoading` (מחוון טעינה), ‏`focusNode`/`autofocus`. באותו קובץ גם `SecondaryIconButton`, ‏`PrimaryIconButton`, ‏`ToolbarActionButton`.
+בחר אייקון לפי תחום החיפוש והעבר אותו בפרמטר המיועד; החלפת כל אזור האייקון ב־widget מקומי עלולה לאבד צבע פוקוס ומידות. שדות שתומכים בפעולות תוספים צריכים לעבור דרך הרישום המשותף של פעולות שדה החיפוש.
 
-### נוספים
-`CustomSwitch`, ‏`AppSegmentedControl` + ‏`SegmentOption` (בורר מקוטע ל־2–4 אפשרויות).
+### אייקונים ותוכן
 
-## דיאלוגים — `widgets/dialogs/`
+`RtlIcon` מטפל באייקוני Fluent כיווניים שנרשמו במפותיו. אייקוני `OtzariaIcons` תמיד עוברים ל־`Icon` רגיל. פרטי הבחירה והחריגים ב[[מערכת העיצוב|Theme-and-Design]].
 
-### `AppDialog` — ‏`app_dialogs.dart`
-דיאלוג Material 3 עם ניווט מקלדת מלא (חיצים/Enter/Escape) והדגשת פוקוס. בנאים: `.singleAction` (אישור בלבד), `.twoActions` (ביטול+אישור), `.warning` (פעולה מסוכנת — כפתור הביטול הוא המומלץ). ה־`onConfirm` יכול לעצור סגירה לצורך ולידציה. פונקציות נוחות: `showSingleActionDialog`, ‏`showTwoActionsDialog`, ‏`showWarningDialog`.
+`smart_text/` מפריד פענוח HTML, עיבוד סגנון ורינדור. רכיבים כמו `SmartText`, ‏`SimpleInlineHtml` ו־`TextRendererService` משותפים לקוראים. אין להוסיף הסרת תגיות או שינוי סימני טקסט בתוך widget מקומי כאשר המסלול המשותף כבר מטפל בכך.
 
-דיאלוגים ייעודיים נוספים: קלט (`input_dialog`), אישור, סיסמה, בחירה, שליחת דוא"ל לדיווח שגיאה, התקדמות חילוץ ZIP.
+## כפתורים
 
-## הודעות למשתמש — `UiSnack`
+`ActionButton` מציע בנאים לפי משמעות הפעולה:
 
-`lib/core/ui_snack.dart` — מערכת ההתראות היחידה (לא SnackBar של Flutter!). מבוססת `OverlayEntry` על `navigatorKey` הגלובלי:
+| בנאי | שימוש |
+|---|---|
+| `.recommended` | הפעולה הראשית או המומלצת |
+| `.neutral` | פעולה ניטרלית |
+| `.ghost` | פעולה משנית קלה |
+| `.warning` | אישור פעולה הרסנית |
 
-- ‏API: ‏`show`, ‏`showError`, ‏`showSuccess`, ‏`showWarning`, ‏`showQuick`, ‏`showWithAction`, ‏`hide`.
-- עיצוב: אפקט זכוכית (blur), אנימציית scale+fade, החלקה לסגירה, haptic feedback.
-- **כל הטקסטים מרוכזים** ב־`lib/core/messages/` — תשעה קטלוגים לפי תחום (`CommonMessages`, ‏`LibraryMessages`, ‏`TextBookMessages`, ‏`PdfMessages`, ‏`SettingsMessages`, ‏`NotesMessages`, ‏`PluginMessages`, ‏`ReportMessages`, ‏`ToolsMessages`). אסור להעביר מחרוזת קשיחה ל־UiSnack — מוסיפים לקטלוג המתאים.
+הכפתור תומך בטעינה, אייקון, פוקוס, tooltip וביטול זמינות. `isLoading` אינו תחליף למניעת שליחה כפולה בשכבת הלוגיקה; יש להתאים גם את הפעולה עצמה למצב העבודה.
+
+באותה משפחה נמצאים כפתורי אייקון וסרגל. `CustomSwitch` ו־`AppSegmentedControl` מאפשרים להמשיך את אותה שפת ממשק בבחירות ובהגדרות.
+
+## דיאלוגים
+
+`AppDialog.singleAction`, ‏`AppDialog.twoActions` ו־`AppDialog.warning` מספקים מבנה, פוקוס וניווט מקלדת משותפים. באזהרה, הביטול הוא ברירת המחדל הבטוחה והאישור מסומן כפעולה הרסנית.
+
+פונקציות העזר `showSingleActionDialog`, ‏`showTwoActionsDialog` ו־`showWarningDialog` מתאימות למסלולים הרגילים. לתוכן מורכב קיימים `customContent`, רכיבי מסגרת וכותרת ודיאלוגים ייעודיים. `onConfirm` בבנאי שתומך בו יכול למנוע סגירה כשהקלט אינו תקין; אין להניח שהוא פרמטר של כל בנאי.
+
+הקפד שהדיאלוג יהיה בבעלות החלון שפתח אותו. לאחר המתנה אסינכרונית בדוק שה־context או בעל החלון עדיין תקפים. רכיבי `core/windowing/dialog_owner.dart` ושירותי בוררי הקבצים מטפלים גם בבעלות על דיאלוג נייטיבי.
+
+## הודעות קצרות: `UiSnack`
+
+`UiSnack` משתמש ב־Overlay ומשויך לחלון. `navigatorKey` הוא accessor לחלון הנוכחי, ולא Navigator יחיד לכל התהליך.
+
+הפעולות הנפוצות הן `show`, ‏`showError`, ‏`showSuccess`, ‏`showWarning`, ‏`showQuick` ו־`showWithAction`. לפעולה מתמשכת קיימת `showChecking`, ו־`hide` מסיר הודעה.
+
+כאשר הפעולה קשורה לחלון מסוים, העבר `window` במתודות שתומכות בכך. `showChecking` תומך גם ב־`owner`; סגירה באמצעות אותו owner מונעת מסיום של משימה ישנה להסתיר הודעה של משימה חדשה. אין להסתמך על החלון שקיבל פוקוס בזמן שהמשימה מסתיימת.
+
+טקסט ההודעה מגיע מקטלוגי `lib/core/messages/`: כלליים, ספרייה, קוראי טקסט ו־PDF, הגדרות, הערות, תוספים, דיווחים, כלים, חיפוש סמנטי וחלונות. טקסט קבוע נשמר כקבוע וטקסט עם פרמטרים כפונקציה. אין להוסיף `SnackBar`, ספריית toast או מחרוזת מקומית במקום המסלול המשותף.
+
+## חלוניות, רשימות וגלילה
+
+`NavSidePanel` הוא המעטפת האחידה לחלונית ניווט. הוא קובע מראה ומשתמש ב־`AdaptiveSidePane` למכניקה: מקום לצד התוכן, overlay במסך צר, שינוי רוחב ונעיצה. תוכן העץ מורכב מרכיבי `NavTreeTile` והמשפחה שלו. אין לשחזר בכל מסך רקע חלונית, פינה, קו הפרדה וכפתור נעיצה.
+
+רכיבים שימושיים נוספים:
+
+- `ResponsiveActionBar` להתאמת שורת פעולות לרוחב.
+- `ReaderNavCenter`, ‏`BookViewActions` ו־`PanelTabHeader` למבנה סרגלים.
+- `AppCard`, ‏`ExpandableCard`, ‏`FloatingPanel` ו־`ResizableDragHandle` לפריסה.
+- `ItemsListView`, רכיבי סינון ו־`ScrollablePositionedListScrollbar` לרשימות.
+- `LoadingIndicator`, ‏`AppFutureBuilder` ומצבי כלי ריק לתגובה לטעינה ולחוסר תוכן.
+
+בקר גלילה שייך לרכיב או למופע הכרטיסייה שלו. ריבוי חלונות וטאבים אינו מאפשר להעביר אותו controller לשני עצי widgets. גלילה בגלגלת, קיצורי ניווט וגלילה אוטומטית בלחצן האמצעי עוברים דרך רכיבי `misc/`; בדוק שהוספת מאזין מקומי אינה צורכת את האירוע פעמיים.
+
+## תפריטים
+
+חבילת `packages/otzaria_context_menu` מחזיקה תשתית תפריטים משותפת. באפליקציה משתמשים בעטיפות כגון `AppContextMenuRegion`, ‏`AppPopupMenuButton` ו־`AppDropdownField` ובייצואים מתוך `app_menu_exports.dart`.
+
+הצפיפות, האייקונים, קיצורי המקלדת ומיקום התפריט צריכים להישאר עקביים. השתמש ב־API המשותף גם לפריטים מושבתים ולתתי־תפריטים, במקום לחקות תפריט באמצעות דיאלוג או Column מקומי.
 
 ## כרטיסי הגדרות
 
-`lib/settings/widgets/settings_card.dart`:
-- **`SettingsCard`** — כרטיס הגדרות עם `title`, ‏`subtitle`, ‏`children` (מפרידים אוטומטיים ביניהם), ו־`cardId` המשמש עוגן לחיפוש בהגדרות (גלילה + הבהוב).
-- **`SettingsActionTile`** — שורות הגדרה: ‏`switchTile` / ‏`dropdownTile` / ‏`segmentedTile` (בורר מקוטע בתוך שורה).
-
-## פריסה, רשימות ומשוב
-
-- **`layout/`** — ‏`AppCard`, ‏`ExpandableCard`, ‏`AdaptiveSidePane`, ‏`DualAdaptiveReaderPane` (זוג חלוניות קורא אדפטיבי), ‏`ReaderSidePanelShell`, ‏`ResizableDragHandle`, ‏`FloatingPanel`, ‏`ContextOverlayPanel` (חלונית תצוגה מקדימה), ‏`CommentatorsFilterScreen`.
-- **`feedback/`** — ‏`AppFutureBuilder`, ‏`LoadingIndicator`, ‏`IndexingStatusOverlay`, ‏`ToolEmptyState`, ‏`ScrollablePositionedListScrollbar` (סקרולבר לרשימות ממוקמות).
-- **`lists/`** — ‏`ItemsListView`, ‏`NavigationTreeTile`, ‏`FilterChipsWidget`, ‏`CommentatorsSelectionPanel`.
-- **`navigation/`** — ‏`AppTopBar`, ‏`NavRailItem`, ‏`BookViewActions`, ‏`ResponsiveActionBar` (סרגל פעולות שמתקפל לפי רוחב), ‏`ReaderNavCenter`, ‏`SearchPaneBase`.
-- **`misc/`** — ‏`RestartWidget` (אתחול מחדש של ה־runtime בלי לסגור את התהליך), ‏`AppContextMenu`, ‏`AppPopupMenu`, ‏`AppDropdownField`, ‏`LinkPreviewOverlay`, ‏`KeyboardDialogNavigation`, ‏`ProgressiveScrolling`.
+`SettingsCard` מציג כותרת, הסבר ושורות, ו־`cardId` מחבר אותו לחיפוש ההגדרות. `SettingsActionTile` מציע שורות פעולה, switch, dropdown ובחירה מקוטעת. מזהה הכרטיס צריך להישאר יציב גם כשהטקסט מתורגם או משתנה.
 
 ## דפים קשורים
 
 - [[מערכת העיצוב|Theme-and-Design]]
+- [[מערכת ההגדרות|Settings]]
+- [[ניווט וחלונות|Navigation]]
 - [[מדריך פיתוח|Development-Guide]]
+
+## מקורות בקוד
+
+- [רכיבי widgets](https://github.com/Otzaria/otzaria/tree/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/widgets)
+- [קלט RTL](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/widgets/text/rtl_text_field.dart), [שדה חיפוש](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/widgets/text/otzaria_search_field.dart)
+- [כפתורים](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/widgets/controls/action_buttons.dart), [דיאלוגים](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/widgets/dialogs/app_dialogs.dart)
+- [UiSnack](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/core/ui_snack.dart), [קטלוגי הודעות](https://github.com/Otzaria/otzaria/tree/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/core/messages)
+- [חלונית ניווט](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/widgets/navigation/nav_side_panel.dart), [חבילת התפריטים](https://github.com/Otzaria/otzaria/tree/f4085b9efa12dbf6800c8641b0c5d52342a192ee/packages/otzaria_context_menu)
+- [כרטיסי הגדרות](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/settings/widgets/settings_card.dart), [הנחיות הממשק](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/docs/agent_ui_reference.md)
 
 </div>

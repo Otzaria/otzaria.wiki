@@ -2,91 +2,94 @@
 
 # שכבת הנתונים
 
-הבסיס של אוצריא: שלושה מסדי SQLite, שני ספקי ספרייה (providers), ומטמונים בזיכרון.
+שכבת הנתונים מאחדת גישה לספרייה הרשמית, לספרים אישיים, למסדים מצורפים ולקובצי מסמכים. מטרתה לספק ל־UI ספר בעל זהות ותוכן בלי לחייב כל מסך לדעת היכן נשמרים הנתונים.
 
-## שלושת מסדי הנתונים
+דף זה מתאר את קוד הפיתוח. לתפעול ספרייה ראה [[מדריך הספרייה|User-Library]].
 
-שלושתם חולקים **אותה סכמה** ואותם DAOs‏ (`lib/migration/database/`), אך נפרדים פיזית:
+## סוגי אחסון
 
-| DB | קובץ | מצב | תוכן |
-|---|---|---|---|
-| הספרייה הרשמית | `seforim.db` | **קריאה בלבד** | ~7000 ספרים: שורות, קישורים, TOC, מהדורות |
-| מטמון תפעולי | `cache.db` | כתיבה | ‏outline של PDF חיצוני, טקסט DOCX מומר |
-| ספרי משתמש | `user_books.db` | כתיבה | ספרים אישיים, דורות (`book_generation`), קישורי משתמש (`user_link`) |
-
-בנוסף, המשתמש יכול לצרף **מסדים נוספים** בסכמת הספרייה (`.db` משלו). הם נפתחים לקריאה בלבד בתצורה מוקשחת, ואף טבלה בהם אינה חובה — ראו [[מסדים מצורפים|Attached-Libraries]].
-
-ההפרדה מאפשרת ל־`seforim.db` להיפתח read-only (יציבות ושיתוף), ועדכון הספרייה הרשמית לעולם לא מוחק ספרים אישיים.
-
-### סכמת seforim.db (v3)
-טבלאות מרכזיות: `category` (עם `category_closure`), ‏`book`, ‏`line`, ‏TOC (‏`tocText`/`tocEntry`/`line_toc`), קישורים (`link` + ‏`link_anchor`/`link_range`), ‏`connection_type`, מחברים/נושאים/מקומות־דפוס, ‏`book_acronym` (ראשי תיבות), דורות (`generation`/`book_generation`), מהדורות (`book_version`/`version_line`), מבנים חלופיים (`alt_toc_structure`/`alt_toc_entry`), מפרשי ברירת מחדל (`default_commentator`/`default_targum`), ‏`db_meta`.
-
-### ניהול חיבורים — `SqliteDataProvider`
-- החיבור הרגיל ל־`seforim.db` הוא read-only‏ (`PRAGMA query_only=ON`).
-- כתיבות נדירות (עיבוד קישורים) עוברות דרך **write-session זמני**: סגירת ה־RO ← פתיחת RW‏ (WAL) ← ביצוע ← ‏checkpoint וחזרה ל־DELETE ← פתיחה מחדש RO. הכל בשרשרת סריאלית (`_writeChain`).
-- ‏gate לכתיבה חיצונית (`closeForExternalWrite`/`reopenAfterExternalWrite`) — קוראים מקבילים **ממתינים** במקום לקבל null (תיקון לבאג "קורא ריק בעלייה").
-- ‏Android: טיפול ב־Scoped Storage‏ (SQLITE_CANTOPEN).
-
-## ספקי הספרייה — `lib/data/data_providers/`
-
-ממשק `LibraryProvider` עם שני מימושים ש־**`LibraryProviderManager`** (singleton) מתזמר לפי עדיפות:
-
-- **`DatabaseLibraryProvider`** (עדיפות 1) — קורא מ־`seforim.db` + ‏`user_books.db`. הקובץ הגדול בשכבה (~3600 שורות).
-- **`FileSystemLibraryProvider`** (עדיפות 10) — קורא קבצים מהדיסק (תיקיית `אישי`, ‏PDF תלמוד בבלי מובנה).
-
-### `BookCompositeKey` — זהות ספר
-מפתח אחיד: `title|categoryId|fileType|<מקור>` — הסיומת מבדילה ספר משתמש (`u`) מרשמי (`o`) ומספר במסד מצורף (`d:<slug>`), כי `categoryId` יכול להתקיים בכמה DBs. המקור עצמו מיוצג ב־`BookSource` ([[מסדים מצורפים|Attached-Libraries]]). **כל מסלול טעינה חייב להעביר `preferUserBooks: book.isUserBook`** — אחרת ספר אישי עלול להיפתח כרשמי.
-
-### `DatabaseLibraryProvider` — נקודות עיקריות
-- `buildLibraryCatalog` — טוען ספרים+קטגוריות בטרנזקציה אחת, בונה עץ `Category`, מוסיף PDF תלמוד בבלי מובנה, ומצרף ספרי משתמש תחת "ספרים אישיים" (או ממוזגים לעץ לפי הגדרה).
-- `getBookText`/`getBookToc` — ניתוב ל־DB הנכון; ספר מבוסס־קובץ נקרא מהקובץ (DOCX דרך מטמון המרה).
-- **סריקת ספרים חיצוניים** — שלב 1 ב־isolate (סריקה, השוואת גודל+זמן שינוי, פרסור TOC); שלב 2 ב־main isolate (כתיבה בלבד). כל הכתיבות דרך `PersonalBooksOperationQueue` (תור סריאלי).
-- שאילתות כבדות (קישורים, מהדורות, מבנים חלופיים) רצות ב־isolate עם חיבור sqlite3 ישיר.
-
-### `BookDatabaseResolver`
-מאתר ספר בין המועמדים עם fallback מדורג: ‏filePath ← ‏title+category+fileType ← ‏title+category ← ‏title.
-
-## מטמונים בזיכרון — `lib/data/cache/`
-
-| מטמון | תוכן |
+| מקור | תפקיד |
 |---|---|
-| `BooksCache` | טבלת book המשותפת |
-| `AcronymsCache` | ראשי תיבות מנורמלים מ־`book_acronym` (נרמול ב־isolate) |
-| `GenerationCache` | דור הספר (מפות נפרדות ל־seforim ול־user_books) |
+| `seforim.db` | הספרייה הרשמית: קטלוג, שורות, מבנים, קישורים ומטא־נתונים לפי הסכמה שהותקנה |
+| `user_books.db` | רישום ספרים אישיים, תוכן אישי שנשמר במסד, כותרות ומטא־נתונים מיובאים |
+| `cache.db` | מידע שניתן לבנות מחדש, כגון מטמוני תוכן ומבנה של מקורות חיצוניים ונתוני עזר לקישורים |
+| מסד מצורף | ספרייה נפרדת עם זהות מקור משלה ויכולות שנבדקות בזמן פתיחה |
+| קובצי ספרים | טקסט, PDF ומסמכים הנתמכים במערכת ההמרה |
+| קטלוג חיצוני | רישום נפרד של ספרים ממקורות חיצוניים; אינו מעיד שהתוכן הורד |
+| אינדקס החיפוש | נתוני חיפוש נגזרים; אינו המקור היחיד לתוכן הספר |
 
-כולם lazy עם `warmUp()` (נקרא אחרי חשיפת החלון) ומנגנון generation שמזהה `clear()` באמצע טעינה.
+המסדים המקומיים משתמשים בתשתית סכמה ו־DAO משותפת, אך תפקידיהם שונים. אין להניח שכל טבלה או יכולת קיימת בכל מסד ובכל גרסת ספרייה. כמו כן, לא כל נתוני המשתמש נשמרים ב־`user_books.db`; לסימניות, הערות והגדרות יש מסלולי אחסון משלהם.
 
-## `DataRepository` — ‏`lib/data/repository/`
+## מבנה הגישה
 
-שכבה מרכזית (singleton) שמאחדת הכל: `library` (ממוטמם), `getBookText`/`getBookToc`, ו־**`findBooks`** — חיפוש הספר בספרייה:
+`DataRepository` הוא ממשק רחב לטעינת הספרייה, חיפוש ספרים, קריאת תוכן ופתרון זהויות. תחתיו `LibraryProviderManager` מתאם בין ספקי מסד וספקי קבצים לפי היכולות והעדיפות שלהם.
 
-1. נרמול השאילתה (הסרת ניקוד/טעמים/גרשיים) ופירוק למילים.
-2. בניית `BookSearchEntry` לכל ספר: כותרת + מחבר + ראשי תיבות + דור. הסינון רץ ב־isolate.
-3. התאמה fuzzy פר־מילה: הכלה או מרחק עריכה Damerau-Levenshtein עם סף תלוי־אורך.
-4. מיון בשכבות: כותרת מדויקת ← מכילה ← ראשי תיבות ← ‏fuzzy, ואז **סדר הדורות** (מ־`book_generation` ב־DB בלבד), ואז ספרי משתמש, ואז ציון ההתאמה.
+`DatabaseLibraryProvider` חושף ספרים ומבנה ממסדי הנתונים. `FileSystemLibraryProvider` מטפל במקורות קבצים. `SqliteDataProvider` מרכז גישה למסד הרשמי ולקריאות משולבות, ו־`BookDatabaseResolver` מאתר את המסד והרשומה המדויקים.
 
-## `TantivyDataProvider`
+`BookTextReader` ונתיבי ההמרה מחזירים תוכן לסוג הספר המתאים. `ConvertibleDocumentBook` מייצג משפחה רחבה של מסמכים; אין להתייחס לכל מסמך שאינו TXT כ־DOCX.
 
-עוטף את מנוע החיפוש (Rust‏, חבילת `otzaria_search_engine`): ניהול האינדקס (רשימת קבצים מאונדקסים, בדיקת תאימות סכמה, טיפול בקריסות דרך sentinel), טעינת מילונים (מורפולוגי, תרגום ארמי, ראשי תיבות), וזרמי חיפוש. פירוט ב[[חיפוש|Search]] ו[[אינדוקס|Indexing]].
+## זהות ספר ומקור
 
-## מודלים — `lib/models/`
+`BookSource` מבחין בין רשמי, אישי ומסד מצורף בעל `slug`. המקור חייב ללוות את הספר גם אחרי מיזוגו בעץ הספרייה.
 
-- **`books.dart`** — ‏`Book` אבסטרקטי: ‏`TextBook`, ‏`PdfBook`, ‏`DocxBook`, ‏`ExternalLibraryBook`. שדות מפתח: `id`, ‏`title`, ‏`categoryId`, ‏`fileType`, ‏`isUserBook`, ‏`externalLibraryId`. ‏`TocEntry` — צומת עץ תוכן העניינים.
-- **`links.dart`** — ‏`Link`: קישור בין ספרים (`heRef`, ‏`index1`, ‏`index2`, ‏`connectionType`, עוגני מילה, קישורי טווח) עם מטמון LRU לתוכן.
-- **`link_types.dart`** — ‏14 סוגי קישור; `dependentTextTypes` (מפרש/תרגום) מול הפניות. `SOURCE` וירטואלי — נבנה בשאילתת inverse.
+`BookIdentity` מספק מפתחות יציבים לשימושים כגון חיפוש, אינדוקס ומיפוי:
 
-## `lib/migration/` — שכבת ה־DAO והגנרטור
+- `id:<id>` — ספר רשמי.
+- `uid:<id>` — ספר אישי.
+- `db:<slug>:<id>` — ספר במסד מצורף.
+- `ext:<externalId>` — זהות חיצונית כשקיימת.
 
-- `repository/seforim_repository.dart` (~3100 שורות) — כל הגישה לסכמה: קטגוריות (closure), ספרים, שורות, TOC רגיל וחלופי, קישורים, מפרשים, מחיקה מלאה.
-- `generator/` — ‏`DatabaseGenerator`: בניית ספר ב־DB מקובץ (יצירת שרשרת קטגוריות, פרסור שורות ו־TOC, עיבוד `<ספר>_links.json` לטבלת link).
-- `sync/` — סנכרון רקע של ספרים אישיים — ראו [[ספרים אישיים|Personal-Books]].
+ל־PDF רגיל עשוי לשמש הנתיב כמפתח אינדקס. מדיניות זו אינה חלה אוטומטית על PDF ממסד מצורף או בעל זהות חיצונית.
 
-## דפים קשורים
+`BookCompositeKey` משלב שם, קטגוריה, סוג קובץ ומקור לצורכי מיפוי ספקים ומסלולי תאימות. הוא אינו הצדקה לפתור כל ספר לפי כותרת בלבד. קטגוריה מספרית או מזהה ספר מספרי תקפים רק בתוך המקור שלהם.
 
-- [[עיון הספרייה|Library-Browser]]
-- [[עדכון הספרייה|Library-Update]]
-- [[ספרים אישיים|Personal-Books]]
-- [[מסדים מצורפים|Attached-Libraries]]
-- [[אינדוקס|Indexing]]
+בפתרון ספר ממסד מצורף, חוסר התאמה צריך להישאר חוסר התאמה; ספר בעל אותו שם במקור אחר אינו תחליף שקוף.
+
+## קריאות רקע ומטמונים
+
+קריאות גדולות ופענוח תוכן מועברים ל־`DbReadWorker` ולעובדים ייעודיים כדי לא לחסום את חוט הממשק. יש להחזיר דרך הגבול נתונים מתאימים להעברה, ולא חיבור SQLite חי.
+
+המטמונים כוללים מידע ספרייה, חיפוש שמות, תוכן עניינים, יכולות מסד ותוצאות המרה. הם דורשים פסילה כאשר קובץ מסד מוחלף, תיקייה משתנה או הספרייה נטענת מחדש.
+
+פעולה שהתחילה לפני החלפת מקור אינה רשאית להחזיר ספר ישן לתוך מצב חדש. מספרי דור, סגירת עובדים ומעקב אחר קריאות פעילות משמשים למניעת מרוצים כאלה. סגירת `user_books.db`, למשל, ממתינה לקריאות שעדיין מחזיקות בו.
+
+## סכמה ויכולות
+
+`DbCapabilities` בודק טבלאות, עמודות ואינדקסים מוכרים, ומאפשר להתאים שאילתות לסכמות שונות. טבלה רגילה, VIEW וטבלה וירטואלית אינם מתקבלים באותו אופן.
+
+יכולות רבות תלויות בקבוצה של טבלאות. לדוגמה:
+
+- תוכן עניינים דורש גם שורות וגם את טבלאות המבנה.
+- קישורים דורשים שורות, קישורים וסוגי חיבור.
+- מהדורות דורשות את טבלאות הגרסאות והשורות המתאימות.
+- בסכמות שבהן התוכן פוצל ל־`line_content`, אין להניח ש־`line.content` קיים.
+
+עצם האפשרות ליצור `DbCapabilities` למסד חלקי אינה אומרת שאפשר לצרף אותו כספרייה: בדיקת הצירוף דורשת לפחות את טבלת `book`, ומצפה למבנה ספרים מתאים. פרטים ב[[מסדים מצורפים|Attached-Libraries]].
+
+קוד צרכן צריך להשתמש במנגנון היכולות וב־DAO המתאים, ולא להעתיק שאילתת SQL קשיחה שמתאימה רק לספרייה הרשמית העדכנית.
+
+## קריאה לעומת כתיבה
+
+המסד הרשמי נפתח בשימוש רגיל לקריאה בלבד. מטמוני זמן ריצה ונתונים אישיים נשמרים במסדים הנפרדים.
+
+עדכון ספרייה הוא חריג מבוקר: הוא סוגר חיבורים ועובדי קריאה, מחליף קובץ או מחיל עדכון, ואז פותח מחדש את המסד ומרענן מטמונים. `closeForExternalWrite` ו־`reopenAfterExternalWrite` מסמנים את גבול הפעולה הזה. אין לבצע כתיבה מקבילה דרך חיבור חדש כשהחיבורים הישנים עדיין פעילים.
+
+גם מסד מצורף נקרא בדרך כלל ללא כתיבה, אך פעולת עדכון מורשית יכולה להחליף את קובץ המקור. „קריאה בלבד” מתארת את הגישה הרגילה, ולא הבטחה שקובץ לעולם לא יוחלף.
+
+## הקשר לחיפוש ולאיתור
+
+חיפוש שמות משתמש בקטלוג וב־`BookSearchWorker`. [[איתור מראי מקום|Find-Ref]] משתמש בשמות ובמבנה הספרים. [[חיפוש תוכן|Search]] משתמש באינדקס ולפעמים קורא את הטקסט מהמסד המקורי באמצעות מקור השורות.
+
+הפרדה זו מאפשרת לפתוח ספר עוד לפני אינדוקס, אך מחייבת לדווח למשתמש על ההבדל בין ספר זמין, מבנה זמין ואינדקס מעודכן.
+
+## מקורות בקוד
+
+- [DataRepository](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/data/repository/data_repository.dart), [LibraryProviderManager](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/data/data_providers/library_provider_manager.dart)
+- [SqliteDataProvider](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/data/data_providers/sqlite_data_provider.dart), [BookDatabaseResolver](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/data/data_providers/book_database_resolver.dart)
+- [BookIdentity](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/data/book_identity.dart), [BookSource](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/models/book_source.dart), [BookCompositeKey](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/data/data_providers/book_composite_key.dart)
+- [DbReadWorker](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/data/data_providers/db_read_worker.dart), [DbCapabilities](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/migration/database/db_capabilities.dart)
+- [מסד המשתמש](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/data/data_providers/user_books_database_holder.dart), [מסד המטמון](https://github.com/Otzaria/otzaria/blob/f4085b9efa12dbf6800c8641b0c5d52342a192ee/lib/data/data_providers/cache_database_holder.dart)
+
+[[ארכיטקטורה|Architecture]] · [[ספרים אישיים|Personal-Books]] · [[מסדים מצורפים|Attached-Libraries]] · [[אינדוקס|Indexing]]
 
 </div>

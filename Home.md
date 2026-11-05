@@ -1,92 +1,101 @@
 <div dir="rtl">
- 
-# ברוכים הבאים לוויקי של אוצריא
 
-**אוצריא** היא אפליקציית קוד למחצה־פתוח לספרייה התורנית — ‏Flutter/Dart, רב־פלטפורמית (Windows‏, Linux‏, Android‏, iOS‏, macOS), עם מנוע חיפוש מהיר ב־Rust‏ (tantivy) ומסד ספרים SQLite‏ (~7000 ספרים).
+# מדריך אוצריא
 
-הוויקי מחולק לשניים: **מדריך למשתמש** (שימוש בתוכנה, בשפה פשוטה) ו**תיעוד למפתחים** (ארכיטקטורת קוד המקור). ראו גם: [האתר הרשמי](https://www.otzaria.org/) ו־[README](https://github.com/Otzaria/otzaria#readme).
+כאן תמצא הסברים להתקנה, לקריאה, לחיפוש ולשמירת החומר האישי שלך. אם זו הפעם הראשונה שאתה משתמש באוצריא, התחל ב[[מדריך ההתחלה|User-Getting-Started]].
 
-## 📖 מדריך למשתמש
+[האתר הרשמי](https://otzaria.org/) · [הורדה](https://otzaria.org/#download) · [הגרסה האחרונה](https://github.com/Otzaria/otzaria/releases/latest) · [פורום ועזרה](https://otzaria.org/forum)
 
-- [[התחלת העבודה|User-Getting-Started]] — התקנה, הפעלה ראשונה, המסכים הראשיים
-- [[הספרייה|User-Library]] — עיון, חיפוש ספר, דף יומי, התקנת הספרייה
-- [[קריאת ספר|User-Reading]] — תצוגות, מפרשים, ניקוד, תפריט ההקשר
-- [[קריאת PDF|User-PDF]] — תצוגת ספר, חלוניות, מעבר צילום↔טקסט
-- [[חיפוש|User-Search]] — מצבי חיפוש, אפשרויות, סינון
-- [[איתור מקורות|User-Find-Ref]] — קפיצה למראה מקום
-- [[טאבים ושולחנות עבודה|User-Tabs-Workspaces]]
-- [[סימניות, היסטוריה והערות|User-Personal]]
-- [[הוספת ספרים אישיים|User-Personal-Books]] — תיקיות אישיות, ייבוא דורות וקישורים
-- [[מסדי ספרים אישיים|User-Personal-Databases]] — צירוף ספרייה שלמה בפורמט של אוצריא, ועדכונים לה
-- [[הגדרות|User-Settings]] — כל שבע הלשוניות
-- [[גיבוי ושחזור|User-Backup]]
-- [[עדכונים|User-Updates]] — עדכון התוכנה ועדכון הספרייה
-- [[תוספים|User-Plugins]] — התקנה, הרשאות, ניהול
-- [[כלים|User-Tools]] — מילונים, גימטריה, לוח שנה, שמור וזכור, תיקון קוראים ועוד
-- [[קישורי עומק|User-Deep-Links]] — קישורי `otzaria://` לספר, למקטע, לחיפוש ולכלים
-- [[פתרון תקלות|User-Troubleshooting]] — התוכנה לא נפתחת, חסימת Windows, מה לשלוח בדיווח
+## מה תרצה לעשות?
 
-## 🛠️ תיעוד למפתחים
+| המשימה | המדריך המתאים |
+|---|---|
+| להתקין ולהתחיל לעבוד | [התחלת העבודה](https://github.com/Otzaria/otzaria/wiki/User-Getting-Started) ו[מה להוריד](https://github.com/Otzaria/otzaria/wiki/User-Installation) |
+| להכין מחשב שאין בו אינטרנט | [התקנה ושימוש ללא אינטרנט](https://github.com/Otzaria/otzaria/wiki/User-Offline) |
+| למצוא ספר ולפתוח אותו | [הספרייה](https://github.com/Otzaria/otzaria/wiki/User-Library) |
+| לקרוא בנוחות, להעתיק ולפתוח חלוניות עזר | [קריאת ספר](https://github.com/Otzaria/otzaria/wiki/User-Reading) או [קריאת PDF](https://github.com/Otzaria/otzaria/wiki/User-PDF) |
+| למצוא מילים או ביטוי | [חיפוש](https://github.com/Otzaria/otzaria/wiki/User-Search) |
+| לחפש לפי נושא או שאלה | [חיפוש חכם](https://github.com/Otzaria/otzaria/wiki/User-Smart-Search) |
+| להבין למה החיפוש עדיין לא מוכן | [אינדוקס בשפה פשוטה](https://github.com/Otzaria/otzaria/wiki/User-Indexing) |
+| לשמור מקום, לכתוב הערה או להעביר מחשב | [תוכן אישי](https://github.com/Otzaria/otzaria/wiki/User-Personal) ו[גיבוי](https://github.com/Otzaria/otzaria/wiki/User-Backup) |
+| לפתור בעיה | [פתרון תקלות](https://github.com/Otzaria/otzaria/wiki/User-Troubleshooting) |
 
-### יסודות
-- [[ארכיטקטורה|Architecture]] — עקרונות, מבנה תיקיות, BLoC/Repository, מקורות אמת, RTL, ‏deep links
-- [[רצף האתחול|App-Startup]] — מ־main() ועד חשיפת החלון: splash, אתחול מדורג, providers
-- [[הניווט והמסך הראשי|Navigation]] — סרגל הניווט, MainWindowScreen, שורת הכותרת
-- [[קישורי עומק|Deep-Links]] — סכמת `otzaria://`: כתובות, ‏ExternalUriRouter, ‏single-instance
-- [[מדריך פיתוח|Development-Guide]] — סביבה, כללי קוד, בדיקות, בנייה
+## מדריכים למשתמש
+
+### התקנה והיכרות
+
+- [[התחלת העבודה|User-Getting-Started]] — מפעילים, פותחים ספר ומוצאים קטע.
+- [[התקנה|User-Installation]] — בחירת קובץ, מערכת הפעלה, התקנה ניידת וחבילות מפוצלות.
+- [[עבודה ללא אינטרנט|User-Offline]] — מסייע ההורדה, מחשב יעד והכנת רכיבים מראש.
+- [[שאלות נפוצות ומילון מונחים|User-FAQ]] — הסבר פשוט לכרטיסייה, מסד, אינדקס ותוסף.
+- [[הגדרות|User-Settings]] — התאמה אישית וחיפוש אפשרות בהגדרות.
+
+### קריאה וחיפוש
+
+- [[הספרייה|User-Library]] — קטגוריות, חיפוש שמות, הסתרה וקטלוגים.
+- [[קריאת ספר טקסט|User-Reading]] — תצוגות, חלוניות, בחירה והעתקה.
+- [[קריאת PDF|User-PDF]] — עמודים, הגדלה, שכבת טקסט וחיפוש.
+- [[חיפוש|User-Search]] — בחירת מצב, אפשרויות, סינון ותוצאות.
+- [[חיפוש חכם|User-Smart-Search]] — הכנת הנתונים, שימוש ומגבלות.
+- [[אינדוקס|User-Indexing]] — התקדמות, השהיה, עדכון ובנייה מחדש.
+- [[איתור מקורות|User-Find-Ref]] — פתיחת מקום לפי כתובתו.
+- [[הדפסה וייצוא|User-Printing]] — בחירת התוכן והעברתו למסמך או למדפסת.
+- [[קיצורי מקלדת|User-Keyboard-Shortcuts]] — שימוש והתאמה של הקיצורים.
+
+### ארגון ותוכן אישי
+
+- [[כרטיסיות ושולחנות עבודה|User-Tabs-Workspaces]] — פיצול, חלונות ושמירת קבוצת ספרים.
+- [[סימניות, היסטוריה והערות|User-Personal]] — שמירת מקומות והערות.
+- [[הוספת ספרים אישיים|User-Personal-Books]] — קבצים, תיקיות וייבוא מידע נלווה.
+- [[מסדי ספרים אישיים|User-Personal-Databases]] — צירוף ספרייה נוספת וניהול עדכוניה.
+- [[גיבוי ושחזור|User-Backup]] — מה נשמר, ייבוא ללא מחיקה ומעבר למחשב אחר.
+
+### כלים, תוספים ותחזוקה
+
+- [[כלים|User-Tools]] — בחירת כלי ושימוש בו.
+- [[תוספים|User-Plugins]] — התקנה, הרשאות, ניהול ופתרון תקלות.
+- [[קישורים ישירים|User-Deep-Links]] — פתיחת ספר, מקום או כלי באמצעות קישור.
+- [[עדכונים|User-Updates]] — ההבדל בין תוכנה, ספרייה, אינדקס ורכיבים נוספים.
+- [[פתרון תקלות|User-Troubleshooting]] — בדיקות ראשונות ודיווח מועיל.
+
+## תיעוד למפתחים
+
+### יסודות וממשק
+
+- [[ארכיטקטורה|Architecture]] · [[רצף האתחול|App-Startup]] · [[הניווט והמסך הראשי|Navigation]]
+- [[מדריך פיתוח|Development-Guide]] · [[הריפואים הקשורים|Related-Repos]]
+- [[מערכת העיצוב|Theme-and-Design]] · [[רכיבי UI|UI-Components]] · [[מנגנון קיצורי המקלדת|Keyboard-Shortcuts]]
+- [[קישורי עומק|Deep-Links]]
 
 ### נתונים וספרייה
-- [[שכבת הנתונים|Data-Layer]] — שלושת מסדי הנתונים, providers, מודלים, מטמונים
-- [[עיון הספרייה|Library-Browser]] — מסך הספרייה, הסתרת ספרים, חיפוש ספר, הורדה ראשונית, קטלוגים חיצוניים
-- [[עדכון הספרייה|Library-Update]] — עדכוני דלתא והורדה מלאה
-- [[ספרים אישיים|Personal-Books]] — תיקיות מותאמות, סריקה, סנכרון רקע, ייבוא דורות וקישורים
-- [[מסדים מצורפים|Attached-Libraries]] — ‏`BookSource`, ‏`DbCapabilities`, פתיחה מוקשחת, קישורים חוצי־מסדים, עדכונים חתומים
 
-### קריאה
-- [[קורא הטקסט|Text-Book-Reader]] — ה־BLoC, טעינה עצלה, מצבי תצוגה, צורת הדף, ניקוד ופיסוק
-- [[מפרשים וקישורים|Commentaries-and-Links]] — קיבוץ מפרשים, פאנל המפרשים, קישורים הפוכים ו־inline
-- [[קורא ה-PDF|PDF-Reader]] — פריסה כפולה, יציבות פריסה, דפדוף מונפש, המרת עמודים
-- [[פתיחת ספרים וניווט|Book-Opening]] — ‏openBook, זהות ספר, פתיחת בבלי כ־PDF, מיפוי PDF↔טקסט
-- [[הדפסה וייצוא|Printing]] — הדפסה, רסטריזציית RTL, ייצוא ל־Word
-- [[טאבים ושולחנות עבודה|Tabs-and-Workspaces]] — סוגי טאבים, מיחזור חכם, side-by-side, שולחנות
+- [[שכבת הנתונים|Data-Layer]] · [[עיון הספרייה|Library-Browser]]
+- [[ספרים אישיים|Personal-Books]] · [[מסדים מצורפים|Attached-Libraries]]
+- [[עדכון הספרייה|Library-Update]]
+
+### קריאה ותוכן אישי
+
+- [[פתיחת ספרים|Book-Opening]] · [[קורא הטקסט|Text-Book-Reader]]
+- [[מפרשים וקישורים|Commentaries-and-Links]] · [[קורא PDF|PDF-Reader]]
+- [[הדפסה וייצוא|Printing]] · [[כרטיסיות ושולחנות עבודה|Tabs-and-Workspaces]]
+- [[סימניות, היסטוריה והערות|Personal-Content]]
 
 ### חיפוש
-- [[חיפוש מלא־טקסט|Search]] — מנוע tantivy, שלושת המצבים, facets, תחביר @, גימטריה
-- [[אינדוקס|Indexing]] — בניית האינדקס, זהות ספרים, תחזוקה
-- [[איתור מקורות|Find-Ref]] — קפיצה למראה מקום
 
-### תוכן אישי ומערכת
-- [[סימניות, היסטוריה והערות|Personal-Content]]
-- [[הגדרות|Settings]] — המנוע, הגדרות פר־ספר, מצב מוגן, מיקום הספרייה
-- [[גיבוי ושחזור|Backup]] — מחסן blobs, רוטציית GFS, ארכיון מתגלגל
-- [[מערכת התוספים|Plugins]] — מניפסט, גשר RPC, הרשאות, שרת קבצים מקומי
-- [[פיתוח תוספים|Plugin-Development]] — מדריך לכותבי תוספים: SDK, מצב פיתוח, אריזה ופרסום
-- [[כלים מובנים|Tools]] — מילון, לוח שנה, גימטריה, שמור וזכור, תיקון קוראים ועוד
-- [[עדכון האפליקציה|App-Update]] — עדכון מצומצם, מתקינים ואשף ההורדות
+- [[חיפוש מלא־טקסט|Search]] · [[אינדוקס|Indexing]]
+- [[חיפוש חכם|Semantic-Search]] · [[איתור מקורות|Find-Ref]]
 
-### עיצוב ו־UI
-- [[מערכת העיצוב|Theme-and-Design]] — ‏ColorScheme, טוקנים, גופנים
-- [[רכיבי UI משותפים|UI-Components]] — ‏RtlTextField, ‏RtlIcon, ‏ActionButton, דיאלוגים, UiSnack
-- [[קיצורי מקלדת|Keyboard-Shortcuts]]
+### מערכת והרחבות
 
-## ריפואים קשורים
+- [[הגדרות|Settings]] · [[גיבוי ושחזור|Backup]] · [[עדכון האפליקציה|App-Update]]
+- [[מערכת התוספים|Plugins]] · [[פיתוח תוספים|Plugin-Development]] · [[כלים מובנים|Tools]]
 
-פירוט מלא על כל ריפו והקשרים ביניהם: [[הריפואים של אוצריא|Related-Repos]].
+## על המדריך
 
-| ריפו | תפקיד |
-|---|---|
-| [Otzaria/otzaria](https://github.com/Otzaria/otzaria) | האפליקציה |
-| [Otzaria/SeforimLibrary](https://github.com/Otzaria/SeforimLibrary) | בניית מסד הספרים והפצת עדכוני דלתא |
-| [Otzaria/otzaria_library_updater](https://github.com/Otzaria/otzaria_library_updater) | חבילת Dart לצריכת עדכוני הספרייה (דלתא/מלא) |
-| [Otzaria/otzaria_search_engine](https://github.com/Otzaria/otzaria_search_engine) | מנוע החיפוש (Rust/tantivy) |
-| [Otzaria/otzaria-plugin-validator](https://github.com/Otzaria/otzaria-plugin-validator) | GitHub Action לאימות ופרסום תוספים לחנות |
+מדריכי המשתמש נבדקו מול [גרסת ההפצה 0.9.98.3+809](https://github.com/Otzaria/otzaria/releases/tag/0.9.98.3%2B809), והתיעוד הטכני מול [קוד ענף הפיתוח שנבדק ב־5.11.2026](https://github.com/Otzaria/otzaria/tree/f4085b9efa12dbf6800c8641b0c5d52342a192ee). במקומות שבהם יש הבדל בין הגרסאות הוא מצוין במפורש.
 
-## חסר דף? רוצים להוסיף נושא?
+זמינות אפשרויות יכולה להשתנות לפי מערכת ההפעלה, גרסת החנות ושפת הממשק. קיצורים שמוזכרים במדריך הם ברירות מחדל, אלא אם נאמר אחרת.
 
-הוויקי הוא מסמך חי. אם חסר כאן נושא, או שיש דף שכדאי להרחיב — **[פתחו issue חדש בגיטהאב](https://github.com/Otzaria/otzaria/issues/new)** ותארו איזה דף או תוכן חסר. נשמח להוסיף.
-
----
-
-*הוויקי נכתב על סמך קוד המקור נכון לגרסה 0.9.95. אם מצאתם אי־דיוק — עדכנו את הדף או [פתחו issue](https://github.com/Otzaria/otzaria/issues/new).*
+אם חסר הסבר או מצאת אי־דיוק, [פתח דיווח](https://github.com/Otzaria/otzaria/issues/new/choose) עם קישור לדף, גרסת אוצריא והסבר קצר מה צריך לתקן.
 
 </div>
